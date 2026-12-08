@@ -106,7 +106,9 @@ jobs:
       - name: Build and push the image
         run: |
           gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
-          docker build --target prod -t "$IMAGE" .
+          # Without a provenance attestation one deploy is one registry version, so the
+          # cleanup policy that keeps three versions keeps the last three deploys.
+          docker build --target prod --provenance=false -t "$IMAGE" .
           docker push "$IMAGE"
       - name: Run migrations
         run: |

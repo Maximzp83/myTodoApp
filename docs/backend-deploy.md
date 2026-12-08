@@ -43,7 +43,8 @@ at 50% and 100%. A budget only sends email; the one-instance limit is what caps 
 
 ## 3. Image registry
 
-The free tier stores 0.5 GB; each image is about 100 MB compressed, so keep three:
+The free tier stores 0.5 GB; each image is about 110 MB compressed, so keep the three
+latest (the deploy job builds without provenance attestations, so one deploy is one version):
 
 ```sh
 gcloud artifacts repositories create todo --repository-format=docker --location="$REGION"
