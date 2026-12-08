@@ -158,6 +158,11 @@ For non-trivial changes:
    - what was tested
    - any remaining concerns
 
+## Backend
+
+The Laravel API in `backend/` follows `backend/AGENTS.md`. The rules above apply to the
+Vue app.
+
 ## Git
 
 Before finishing a task, review the git diff.

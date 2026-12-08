@@ -41,6 +41,12 @@ Hash history is used because GitHub Pages has no fallback for unknown paths.
 
 todoStorage.ts is responsible for reading and writing Todo data to localStorage.
 
+## Backend
+
+The data currently lives in Supabase. A Laravel API in `backend/` is being built to
+replace it (ADR-007); its rules are in `backend/AGENTS.md` and its deployment in
+`backend-deploy.md`. So far it serves only `GET /api/health`.
+
 ## Composables
 
 Composable functions contain reusable reactive or derived behavior.

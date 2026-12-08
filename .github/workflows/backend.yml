@@ -1,0 +1,132 @@
+name: Backend
+
+on:
+  push:
+    branches: [main]
+    paths: ['backend/**', '.github/workflows/backend.yml']
+  pull_request:
+    paths: ['backend/**', '.github/workflows/backend.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: todo_test
+          POSTGRES_USER: todo
+          POSTGRES_PASSWORD: todo
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U todo -d todo_test"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      DB_HOST: 127.0.0.1
+      DB_USERNAME: todo
+      DB_PASSWORD: todo
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          extensions: pdo_pgsql, intl, zip
+          coverage: none
+          tools: composer:v2
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: cp .env.example .env && php artisan key:generate
+      - run: composer verify
+
+  image:
+    # Builds the production image and checks that it serves /api/health.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: todo
+          POSTGRES_USER: todo
+          POSTGRES_PASSWORD: todo
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U todo -d todo"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: docker build --target prod -t todo-api .
+      - name: Check the image
+        run: |
+          # Like production: only the key and the connection string come from outside.
+          docker run -d --name api --network host \
+            -e APP_KEY="base64:$(openssl rand -base64 32)" \
+            -e DB_URL=postgresql://todo:todo@127.0.0.1:5432/todo \
+            todo-api
+          for _ in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8080/api/health; then exit 0; fi
+            sleep 1
+          done
+          docker logs api
+          exit 1
+
+  deploy:
+    # Runs only after Google Cloud is set up as described in docs/backend-deploy.md.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.GCP_PROJECT_ID != ''
+    needs: [verify, image]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      REGION: ${{ vars.GCP_REGION }}
+      IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/todo/api:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Build and push the image
+        run: |
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker build --target prod -t "$IMAGE" .
+          docker push "$IMAGE"
+      - name: Run migrations
+        run: |
+          DB_URL="$(gcloud secrets versions access latest --secret=api-db-url)"
+          echo "::add-mask::$DB_URL"
+          docker run --rm -e DB_URL="$DB_URL" "$IMAGE" php artisan migrate --force
+      - name: Deploy to Cloud Run
+        # One instance at most caps the cost; CPU is allocated only while serving requests.
+        run: |
+          gcloud run deploy api \
+            --image "$IMAGE" \
+            --region "$REGION" \
+            --service-account "${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT }}" \
+            --max-instances 1 \
+            --min-instances 0 \
+            --cpu-throttling \
+            --memory 512Mi \
+            --allow-unauthenticated \
+            --set-secrets "APP_KEY=api-app-key:latest,DB_URL=api-db-url:latest"
+      - name: Check the deployed API
+        run: |
+          URL="$(gcloud run services describe api --region "$REGION" --format 'value(status.url)')"
+          curl -sf --retry 5 --retry-all-errors "$URL/api/health"

@@ -1,0 +1,40 @@
+# Local development. The API runs on http://localhost:8000 and Mailpit shows the
+# mail it sends on http://localhost:8025. See AGENTS.md for the commands.
+services:
+  app:
+    build:
+      context: .
+      target: dev
+    ports:
+      - '8000:8080'
+    volumes:
+      - .:/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: todo
+      POSTGRES_USER: todo
+      POSTGRES_PASSWORD: todo
+    ports:
+      - '5433:5432'
+    volumes:
+      # PostgreSQL 18 images keep their data in a versioned folder under this path.
+      - postgres-data:/var/lib/postgresql
+      - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U todo -d todo']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  mailpit:
+    image: axllent/mailpit:v1.29
+    ports:
+      - '8025:8025'
+
+volumes:
+  postgres-data:

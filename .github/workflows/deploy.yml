@@ -3,6 +3,8 @@ name: Deploy Todo app to GitHub Pages
 on:
   push:
     branches: [main]
+    # The API has its own workflow, backend.yml.
+    paths-ignore: ['backend/**', '.github/workflows/backend.yml']
   workflow_dispatch:
 
 permissions:

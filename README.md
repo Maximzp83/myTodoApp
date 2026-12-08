@@ -84,6 +84,21 @@ Changing either cloud variable requires a new deployment because Vite embeds the
 public values in the build. A custom domain needs `VITE_BASE_PATH=/` in the workflow
 and matching Supabase Auth URLs.
 
+### Backend (in progress)
+
+A Laravel API in `backend/` will replace Supabase (see `docs/decisions.md`, ADR-007).
+It runs locally in Docker, without PHP on the host:
+
+```sh
+cd backend
+docker compose up -d --build
+docker compose exec app composer setup
+curl http://localhost:8000/api/health
+```
+
+`backend/AGENTS.md` describes the commands and rules, and `docs/backend-deploy.md` the
+Google Cloud Run and Neon setup. The app does not use the API yet.
+
 ### Verification
 
 `npm run verify` checks TypeScript, lint, formatting, unit tests, and the build.

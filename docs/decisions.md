@@ -65,3 +65,25 @@ Consequence:
 Only `reorder_note` and the column default for new notes change positions; saving a note
 never sends its position. A move may rewrite the positions of all the account's notes.
 
+---
+
+## ADR-007 — Laravel API on Cloud Run with Neon
+
+The backend that replaces Supabase is a Laravel API in `backend/`. It is packaged as a
+Docker image with FrankenPHP and runs on Google Cloud Run with at most one instance;
+the database is PostgreSQL on Neon.
+
+Reason:
+Hosting must be free. Vercel runs PHP only through a community runtime whose repository
+was archived in October 2026, and Render's free instances sleep and take about a minute
+to wake. Cloud Run runs any container with official support, scales to zero, and stays
+within its free tier for this app. Neon's free plan provides PostgreSQL, which the
+current schema relies on (composite foreign keys, advisory locks).
+
+Consequence:
+An instance keeps no state between requests: sessions and cache live in the database,
+mail is sent within the request, and logs go to stderr. A billing account is required;
+`max-instances=1` caps usage and a budget alert warns about any charge. The first
+request after an idle period waits for the container and the database to start. The
+same image runs locally through `backend/compose.yaml`, so moving to another container
+host changes only the deploy job.

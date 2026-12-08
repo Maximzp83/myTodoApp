@@ -17,7 +17,8 @@ export default defineConfigWithVueTs(
     files: ['**/*.{vue,ts,mts,tsx}'],
   },
 
-  globalIgnores(['**/dist/**', '**/dist-ssr/**', '**/coverage/**']),
+  // backend/ is the PHP API; its vendor folder ships third-party JavaScript.
+  globalIgnores(['**/dist/**', '**/dist-ssr/**', '**/coverage/**', 'backend/**']),
 
   ...pluginVue.configs['flat/essential'],
   vueTsConfigs.recommended,
