@@ -35,7 +35,8 @@ Both expose actions for modifying their state.
 ## Routing
 
 `src/router` maps `#/` to the task workspace and `#/notes` to the Notes page.
-Hash history is used because GitHub Pages has no fallback for unknown paths.
+Hash history was chosen for GitHub Pages, which has no fallback for unknown paths;
+it also keeps the links that the old address forwards working.
 
 ## Services
 

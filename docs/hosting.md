@@ -11,9 +11,10 @@ that name. See ADR-008 in `decisions.md` for why.
 and the hashed files in `/assets/` are cached for a year, so a deploy reaches users on
 their next page load.
 
-Every push to `main` that changes the app runs the `hosting` job of
-`.github/workflows/deploy.yml`. It builds the app, deploys it with the Firebase CLI as
-`github-deploy`, and checks the page and `/api/health` on the project's `web.app` address.
+Every push to `main` that changes the app runs `.github/workflows/deploy.yml`. Its
+`hosting` job verifies and builds the app, deploys it with the Firebase CLI as
+`github-deploy`, and checks the page and `/api/health` on the project's `web.app`
+address. Then its `pages` job republishes the old address (section 6).
 
 ## 1. Domain
 
@@ -67,9 +68,13 @@ Until the Laravel API replaces Supabase, sign-up confirmation links must be allo
 return to the new address. In **Authentication → URL Configuration**, set Site URL to
 `https://notivo.pp.ua/` and add it to the redirect URLs.
 
-## 6. Moving from GitHub Pages
+## 6. The old GitHub Pages address
 
-The browser keeps local data per address, so tasks saved only in a browser on
-`https://maximzp83.github.io/myTodoApp/` are not visible on `notivo.pp.ua`. Before
-GitHub Pages is retired, open the old address in each browser that used the app and
-choose **Import browser tasks** if the app offers it.
+The app used to live at `https://maximzp83.github.io/myTodoApp/`. GitHub Pages now
+serves only `pages-redirect/index.html`, also as `404.html`, which forwards every
+visit to `notivo.pp.ua` and keeps the hash, so `#/notes` and sign-in tokens from older
+confirmation emails still arrive.
+
+The browser keeps local data per address. Tasks saved only in a browser on the old
+address, from before accounts existed, would stay behind; none were left when the
+address was retired.

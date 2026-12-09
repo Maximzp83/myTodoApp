@@ -22,8 +22,7 @@ use live Realtime subscriptions.
    registration, [configure your own SMTP provider](https://supabase.com/docs/guides/auth/auth-smtp); the default email service is
    intended for testing and restricts recipients and sending rates.
 4. In **Authentication → URL Configuration**, set Site URL to
-   `https://notivo.pp.ua/`. Add that URL, `https://maximzp83.github.io/myTodoApp/`
-   (until GitHub Pages is retired), and `http://localhost:5173/` to the allowed
+   `https://notivo.pp.ua/`. Add that URL and `http://localhost:5173/` to the allowed
    redirect URLs. Email confirmation links return users to the app at its configured
    base path.
 5. From the **Connect** panel, copy the Project URL and **Publishable key**.
@@ -71,24 +70,22 @@ project, run `supabase/migrations/202611130001_note_order.sql` in **SQL Editor �
 Deployment starts on every push to `main`, so apply the migration before merging.
 Existing notes keep their newest-first order.
 
-### Deploy to GitHub Pages
+### Deploy
+
+The app is served at `https://notivo.pp.ua` by Firebase Hosting, which forwards
+`/api/**` to the Laravel API. Set up the Google Cloud project as described in
+`docs/backend-deploy.md` and `docs/hosting.md`, then:
 
 1. In the repository, open **Settings → Secrets and variables → Actions → Variables**.
    Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
-2. Open **Settings → Pages** and select **GitHub Actions** as the publishing source.
-3. Push to `main` or manually run **Deploy Todo app** in Actions.
-   The workflow installs dependencies, runs `npm run verify`, and publishes `dist`.
-   It supplies `VITE_BASE_PATH=/myTodoApp/` automatically from the repository name.
-4. Open `https://maximzp83.github.io/myTodoApp/`.
+2. Push to `main` or manually run **Deploy Todo app** in Actions.
+   The workflow installs dependencies, runs `npm run verify`, and deploys `dist`.
 
 Changing either cloud variable requires a new deployment because Vite embeds these
 public values in the build.
 
-### Deploy to Firebase Hosting
-
-The same workflow also publishes the app at `https://notivo.pp.ua` through Firebase
-Hosting, which forwards `/api/**` to the Laravel API. It runs once the Google Cloud
-project is set up; see `docs/hosting.md`.
+The app used to live at `https://maximzp83.github.io/myTodoApp/`. GitHub Pages now
+publishes only `pages-redirect/`, a page that forwards there to `notivo.pp.ua`.
 
 ### Backend (in progress)
 
