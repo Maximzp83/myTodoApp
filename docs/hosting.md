@@ -14,7 +14,8 @@ their next page load.
 Every push to `main` that changes the app runs `.github/workflows/deploy.yml`. Its
 `hosting` job verifies and builds the app, deploys it with the Firebase CLI as
 `github-deploy`, and checks the page and `/api/health` on the project's `web.app`
-address. Then its `pages` job republishes the old address (section 6).
+address. `.github/workflows/pages.yml` republishes the old address (section 6) when
+its page changes.
 
 ## 1. Domain
 

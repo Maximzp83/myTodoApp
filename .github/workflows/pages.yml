@@ -1,0 +1,44 @@
+name: Old GitHub Pages address
+
+# GitHub Pages serves only a page that forwards visitors to notivo.pp.ua
+# (docs/hosting.md, section 6). The page rarely changes, so it is published only then.
+on:
+  push:
+    branches: [main]
+    paths: ['pages-redirect/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One publication at a time; a newer one waits instead of cancelling a running one.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Forward every path, not only the start page
+        run: cp pages-redirect/index.html pages-redirect/404.html
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+        with:
+          path: pages-redirect
+
+  # A job of its own: deploying in the job that uploaded often looked for the upload
+  # about a second later, before GitHub listed it ("No artifacts named github-pages").
+  deploy:
+    needs: upload
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
