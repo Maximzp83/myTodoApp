@@ -1,5 +1,13 @@
 import { randomUUID } from 'node:crypto'
-import { test as base, expect, type BrowserContext, type Page } from '@playwright/test'
+import process from 'node:process'
+import {
+  test as base,
+  expect,
+  type APIRequestContext,
+  type BrowserContext,
+  type Page,
+} from '@playwright/test'
+import { confirmationPath, newEmail } from '../laravel/mail.js'
 import type { CategoryRow, NoteRow, NoteTabRow, TodoRow } from '../../src/types/database.js'
 
 type TestUser = { id: string; email: string; password: string; confirmed: boolean }
@@ -418,7 +426,7 @@ export class TestCloud {
   }
 }
 
-export async function login(page: Page, email = 'test@example.com', password = 'password123') {
+export async function login(page: Page, email = accountEmail, password = 'password123') {
   await page.getByLabel('Email', { exact: true }).fill(email)
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click()
@@ -426,12 +434,39 @@ export async function login(page: Page, email = 'test@example.com', password = '
   await expect(page.getByRole('button', { name: 'Refresh', exact: true })).toBeEnabled()
 }
 
-export const test = base.extend<{ cloud: TestCloud }>({
+// playwright.laravel.config.ts runs some of these tests against the real Laravel API.
+// There the mock stays installed but unused, and tests tagged @mock-only are skipped.
+const usesLaravel = process.env.E2E_BACKEND === 'laravel'
+let accountEmail = 'test@example.com'
+
+async function registerConfirmedAccount(request: APIRequestContext) {
+  const email = newEmail()
+  const registered = await request.post('/api/register', {
+    data: { email, password: 'password123' },
+    // A browser adds this header itself; the API accepts writes only from its own origin.
+    headers: { Accept: 'application/json', 'Sec-Fetch-Site': 'same-origin' },
+  })
+  expect(registered.status()).toBe(201)
+  const confirmed = await request.get(await confirmationPath(email), { maxRedirects: 0 })
+  expect(confirmed.headers().location).toBe('/')
+  return email
+}
+
+export const test = base.extend<{ cloud: TestCloud; account: string }>({
   cloud: [
     async ({ context }, use) => {
       const cloud = new TestCloud()
       await cloud.install(context)
       await use(cloud)
+    },
+    { auto: true },
+  ],
+  // With the Laravel API each test gets its own confirmed account, so tests share the
+  // database without seeing each other's data. The mock has test@example.com.
+  account: [
+    async ({ request }, use) => {
+      accountEmail = usesLaravel ? await registerConfirmedAccount(request) : 'test@example.com'
+      await use(accountEmail)
     },
     { auto: true },
   ],

@@ -102,14 +102,23 @@ curl http://localhost:8000/api/health
 `backend/AGENTS.md` describes the commands and rules, and `docs/backend-deploy.md` the
 Google Cloud Run and Neon setup.
 
-So far the API handles accounts: registration with email confirmation, sign-in, and
-sign-out. Production still uses Supabase. To try accounts through Laravel, start the
-dev server with `VITE_API_URL=/api npm run dev`; it forwards `/api` to the API on port
-8000, and Mailpit at http://localhost:8025 shows the confirmation emails. Tasks and
-notes still need Supabase in that mode.
+So far the API handles accounts (registration with email confirmation, sign-in, and
+sign-out), categories, and tasks. Production still uses Supabase. To try them through
+Laravel, start the dev server with `VITE_API_URL=/api npm run dev`; it forwards `/api`
+to the API on port 8000, and Mailpit at http://localhost:8025 shows the confirmation
+emails. Notes still need Supabase in that mode, and tasks saved in the browser by the
+version without accounts are not imported.
 
-`npm run test:e2e:laravel` runs the account scenarios in `e2e/laravel` against the
-running Docker stack, in Google Chrome. CI runs them in `e2e-laravel.yml`.
+`npm run test:e2e:laravel` runs the account scenarios in `e2e/laravel` and the task and
+category scenarios against the running Docker stack, in Google Chrome. Scenarios that
+need the mock API are tagged `@mock-only` and skipped there. CI runs them in
+`e2e-laravel.yml`.
+
+The app's types for the API, `src/types/api.ts`, are generated from
+`backend/openapi.json`. After changing an endpoint, run
+`docker compose -f backend/compose.yaml exec app composer api:export` and then
+`npm run api:types`; `npm run verify` and the backend CI fail while either file is out
+of date.
 
 ### Verification
 

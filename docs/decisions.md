@@ -133,3 +133,23 @@ sent when an unconfirmed account tries to sign in, because the app has no other 
 request one. Until production switches over, a build with `VITE_API_URL` uses Laravel
 for accounts and Supabase for data.
 
+---
+
+## ADR-010 — The app's API types are generated from the API's OpenAPI description
+
+Scramble describes the Laravel API in `backend/openapi.json`, from its routes, Form
+Requests, and Resources. `openapi-typescript` turns that file into `src/types/api.ts`,
+which the app's Laravel services use for answers and request bodies.
+
+Reason:
+Both sides change together in one repository. A field renamed or made nullable in the
+API then fails type checking in the app instead of at runtime. Scramble needs no
+annotations: it reads the code the API already has.
+
+Consequence:
+Both files are committed. CI checks that `openapi.json` matches the API and that
+`src/types/api.ts` matches `openapi.json`. openapi-typescript runs through `npx` at a
+fixed version, because its current release declares support only for TypeScript 5 and
+the app uses TypeScript 6; that keeps it out of the app's dependencies. Scramble is a
+development dependency and does not ship in the production image.
+

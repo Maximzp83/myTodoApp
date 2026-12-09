@@ -48,10 +48,14 @@ The data currently lives in Supabase. A Laravel API in `backend/` is being built
 replace it (ADR-007); its rules are in `backend/AGENTS.md` and its deployment in
 `backend-deploy.md`.
 
-So far the API handles accounts (ADR-009). `src/services/auth.ts` chooses the account
-service: `laravelAuth.ts` when `VITE_API_URL` is set, otherwise `supabaseAuth.ts`.
-`http.ts` sends requests to the API with the session cookie and turns its errors into
-messages. Tasks and notes still use Supabase in both cases.
+So far the API handles accounts (ADR-009), categories, and tasks. When `VITE_API_URL`
+is set, `src/services/auth.ts` and `todoApi.ts` use `laravelAuth.ts` and
+`laravelTodoApi.ts`; otherwise `supabaseAuth.ts` and `supabaseTodoApi.ts`. Stores call
+only `auth.ts` and `todoApi.ts`. `http.ts` sends requests to the API with the session
+cookie and turns its errors into messages. Notes still use Supabase in both cases.
+
+The API's answers and request bodies are typed by `src/types/api.ts`, generated from
+the API's OpenAPI description (ADR-010).
 
 In production the app and the API share one address: Firebase Hosting serves the app
 at `https://notivo.pp.ua` and forwards `/api/**` to the API (ADR-008, `hosting.md`).

@@ -54,10 +54,9 @@ async function failure(response: Response) {
   )
 }
 
-export async function apiRequest(
-  path: string,
-  options: { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown } = {},
-): Promise<unknown> {
+type RequestOptions = { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown }
+
+async function send(path: string, options: RequestOptions) {
   if (!apiUrl) throw new Error('Account services are unavailable. Please contact the site owner.')
   const headers = new Headers({ Accept: 'application/json' })
   if (options.body !== undefined) headers.set('Content-Type', 'application/json')
@@ -78,5 +77,21 @@ export async function apiRequest(
 
   if (response.status === 401) unauthorizedListeners.forEach((listener) => listener())
   if (!response.ok) throw await failure(response)
-  return response.status === 204 ? undefined : response.json()
+  return response
+}
+
+/**
+ * Sends a request and returns the JSON answer. T is the answer's type from
+ * src/types/api.ts, which is generated from the API's own description.
+ */
+export async function apiRequest<T = unknown>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
+  return (await send(path, options)).json()
+}
+
+/** Sends a request whose answer has no body (204). */
+export async function apiSend(path: string, options: RequestOptions = {}) {
+  await send(path, options)
 }

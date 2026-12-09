@@ -47,6 +47,17 @@ jobs:
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: cp .env.example .env && php artisan key:generate
       - run: composer verify
+      # The Vue app's types come from openapi.json (npm run api:types). Scramble reads
+      # column types from the test database, which the tests have migrated.
+      - name: Check that openapi.json describes the current API
+        env:
+          DB_DATABASE: todo_test
+        run: |
+          composer api:export
+          git diff --exit-code openapi.json || {
+            echo "Run 'composer api:export' and 'npm run api:types', then commit both files."
+            exit 1
+          }
 
   image:
     # Builds the production image and checks that it serves /api/health.

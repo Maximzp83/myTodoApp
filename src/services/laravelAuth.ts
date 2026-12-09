@@ -1,4 +1,4 @@
-import { ApiError, apiRequest, onUnauthorized } from '@/services/http'
+import { ApiError, apiRequest, apiSend, onUnauthorized } from '@/services/http'
 import type { AccountUser, EmailConfirmation } from '@/types/auth'
 
 function accountUser(value: unknown): AccountUser {
@@ -59,13 +59,13 @@ export async function signIn(email: string, password: string) {
 }
 
 export async function signUp(email: string, password: string) {
-  await apiRequest('/register', { method: 'POST', body: { email, password } })
+  await apiSend('/register', { method: 'POST', body: { email, password } })
   // The account signs in after its email is confirmed.
   return null
 }
 
 export async function signOut() {
-  await apiRequest('/logout', { method: 'POST' })
+  await apiSend('/logout', { method: 'POST' })
   announceAccountChange()
 }
 

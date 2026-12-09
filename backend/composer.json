@@ -11,6 +11,7 @@
         "laravel/tinker": "^3.0"
     },
     "require-dev": {
+        "dedoc/scramble": "^0.13.55",
         "fakerphp/faker": "^1.23",
         "larastan/larastan": "^3",
         "laravel/pail": "^1.2.5",
@@ -66,6 +67,9 @@
         ],
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
+        ],
+        "api:export": [
+            "@php artisan scramble:export --path=openapi.json"
         ]
     },
     "extra": {

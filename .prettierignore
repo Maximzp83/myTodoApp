@@ -1,0 +1,2 @@
+# Generated from backend/openapi.json by `npm run api:types`.
+src/types/api.ts

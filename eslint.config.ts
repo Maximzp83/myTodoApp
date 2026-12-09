@@ -18,7 +18,8 @@ export default defineConfigWithVueTs(
   },
 
   // backend/ is the PHP API; its vendor folder ships third-party JavaScript.
-  globalIgnores(['**/dist/**', '**/dist-ssr/**', '**/coverage/**', 'backend/**']),
+  // src/types/api.ts is generated from backend/openapi.json (npm run api:types).
+  globalIgnores(['**/dist/**', '**/dist-ssr/**', '**/coverage/**', 'backend/**', 'src/types/api.ts']),
 
   ...pluginVue.configs['flat/essential'],
   vueTsConfigs.recommended,

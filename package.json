@@ -21,9 +21,11 @@
     "lint:fix:eslint": "eslint . --fix --cache",
     "format": "prettier --write --experimental-cli src/ e2e/",
     "format:check": "prettier --check --experimental-cli src/ e2e/",
-    "verify": "run-s type-check type-check:e2e lint format:check test:unit:run build-only",
+    "verify": "run-s api:types:check type-check type-check:e2e lint format:check test:unit:run build-only",
     "verify:e2e": "npm run test:e2e -- --project=chrome",
     "test:e2e:laravel": "playwright test --config playwright.laravel.config.ts",
+    "api:types": "npx --yes openapi-typescript@7.13.0 backend/openapi.json --output src/types/api.ts",
+    "api:types:check": "npm run api:types -- --check",
     "verify:full": "run-s verify verify:e2e"
   },
   "dependencies": {

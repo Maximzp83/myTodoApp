@@ -71,7 +71,11 @@ test('manages, filters, and persists Todos', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Clear completed' })).toHaveCount(0)
 })
 
-test('sorts tasks by creation date, oldest first by default', async ({ page, cloud }) => {
+// @mock-only: sets creation dates directly in the mock API.
+test('sorts tasks by creation date, oldest first by default @mock-only', async ({
+  page,
+  cloud,
+}) => {
   const userId = cloud.users[0]?.id ?? ''
   const seeded = [
     ['Middle task', '2025-01-02T10:00:00.000Z', false],

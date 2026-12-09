@@ -30,7 +30,8 @@ Tests use the separate `todo_test` database, so they never touch development dat
   business logic in action classes under `app/Actions`.
 - Every query for user data is scoped to the signed-in user. Another user's record
   answers 404, not 403, so its existence is not revealed.
-- Responses are JSON with a stable shape that matches the frontend's TypeScript types.
+- Responses are JSON with a stable shape that matches the frontend's TypeScript types:
+  API Resources with camelCase fields. Request bodies use the same names.
 - Do not use `@phpstan-ignore` or loosen `phpstan.neon` without a documented reason.
 - Prefer Laravel and PHP features before adding a Composer package.
 
@@ -44,6 +45,13 @@ Tests use the separate `todo_test` database, so they never touch development dat
   the browser in. Links are signed without their host, because the API sees its Cloud
   Run address while links use `APP_URL`, the app's address.
 - Emails are stored in lower case.
+
+## API description
+
+`openapi.json` describes the API; Scramble generates it from routes, Form Requests,
+and Resources, and the Vue app generates its types from it. After changing an endpoint,
+run `docker compose exec app composer api:export`, then `npm run api:types` in the
+repository root, and commit both files. CI fails while either is out of date.
 
 ## Statelessness
 

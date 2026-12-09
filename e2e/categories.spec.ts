@@ -195,7 +195,8 @@ test('renames and deletes a category while preserving its tasks', async ({ page 
   await expect(page.getByRole('checkbox', { name: 'Personal task' })).toBeVisible()
 })
 
-test('keeps rename drafts and category tasks after failed saves', async ({
+// @mock-only: simulates failed saves in the mock API.
+test('keeps rename drafts and category tasks after failed saves @mock-only', async ({
   page,
   cloud,
 }, testInfo) => {
@@ -282,7 +283,8 @@ test('refreshes renamed or removed categories from another browser', async ({
   }
 })
 
-test('keeps legacy tasks available in the uncategorized tab', async ({ page }) => {
+// @mock-only: the Laravel API does not import tasks from the version without accounts.
+test('keeps legacy tasks available in the uncategorized tab @mock-only', async ({ page }) => {
   await page.evaluate(() => {
     localStorage.setItem(
       'vue-ts-todo.todos.v2',

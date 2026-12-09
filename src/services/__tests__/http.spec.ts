@@ -4,7 +4,7 @@ vi.hoisted(() => {
   vi.stubEnv('VITE_API_URL', '/api/')
 })
 
-import { ApiError, apiRequest, onUnauthorized } from '@/services/http'
+import { ApiError, apiRequest, apiSend, onUnauthorized } from '@/services/http'
 
 const fetchMock = vi.fn<typeof fetch>()
 
@@ -54,7 +54,7 @@ describe('apiRequest', () => {
     document.cookie = 'XSRF-TOKEN=abc%3D%3D'
     fetchMock.mockResolvedValue(new Response(null, { status: 204 }))
 
-    await expect(apiRequest('/logout', { method: 'POST' })).resolves.toBeUndefined()
+    await expect(apiSend('/logout', { method: 'POST' })).resolves.toBeUndefined()
 
     expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).get('X-XSRF-TOKEN')).toBe('abc==')
   })
