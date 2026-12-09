@@ -87,3 +87,25 @@ mail is sent within the request, and logs go to stderr. A billing account is req
 request after an idle period waits for the container and the database to start. The
 same image runs locally through `backend/compose.yaml`, so moving to another container
 host changes only the deploy job.
+
+---
+
+## ADR-008 — The app is served by Firebase Hosting on its own domain
+
+The app lives at `https://notivo.pp.ua`, served by Firebase Hosting from the API's Google
+Cloud project. Hosting sends `/api/**` to the Cloud Run service, so the app and the API
+share one address.
+
+Reason:
+On one address the API's session cookie is first-party and the browser needs no CORS,
+which the cookie-based sign-in planned for the Laravel API relies on. Firebase Hosting
+can forward a path to Cloud Run, serves static files for free within its quotas, and
+attaches a custom domain with its own certificate; Cloud Run's own domain mapping is
+still a preview. GitHub Pages cannot forward requests. A `.pp.ua` domain is free for
+private persons.
+
+Consequence:
+Hosting forwards only the cookie named `__session` to Cloud Run, so the API's session
+cookie must use that name, and an API request may take at most 60 seconds. Data saved
+only in a browser stays with the old GitHub Pages address and must be imported there
+before that address is retired.

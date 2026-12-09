@@ -22,9 +22,10 @@ use live Realtime subscriptions.
    registration, [configure your own SMTP provider](https://supabase.com/docs/guides/auth/auth-smtp); the default email service is
    intended for testing and restricts recipients and sending rates.
 4. In **Authentication → URL Configuration**, set Site URL to
-   `https://maximzp83.github.io/myTodoApp/`. Add that URL and
-   `http://localhost:5173/` to the allowed redirect URLs. Email confirmation links
-   return users to the app at its configured base path.
+   `https://notivo.pp.ua/`. Add that URL, `https://maximzp83.github.io/myTodoApp/`
+   (until GitHub Pages is retired), and `http://localhost:5173/` to the allowed
+   redirect URLs. Email confirmation links return users to the app at its configured
+   base path.
 5. From the **Connect** panel, copy the Project URL and **Publishable key**.
    Use these public client values only. Never use a secret key, `service_role` key,
    or a database password in a Vite environment variable or frontend source.
@@ -75,14 +76,19 @@ Existing notes keep their newest-first order.
 1. In the repository, open **Settings → Secrets and variables → Actions → Variables**.
    Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
 2. Open **Settings → Pages** and select **GitHub Actions** as the publishing source.
-3. Push to `main` or manually run **Deploy Todo app to GitHub Pages** in Actions.
+3. Push to `main` or manually run **Deploy Todo app** in Actions.
    The workflow installs dependencies, runs `npm run verify`, and publishes `dist`.
    It supplies `VITE_BASE_PATH=/myTodoApp/` automatically from the repository name.
 4. Open `https://maximzp83.github.io/myTodoApp/`.
 
 Changing either cloud variable requires a new deployment because Vite embeds these
-public values in the build. A custom domain needs `VITE_BASE_PATH=/` in the workflow
-and matching Supabase Auth URLs.
+public values in the build.
+
+### Deploy to Firebase Hosting
+
+The same workflow also publishes the app at `https://notivo.pp.ua` through Firebase
+Hosting, which forwards `/api/**` to the Laravel API. It runs once the Google Cloud
+project is set up; see `docs/hosting.md`.
 
 ### Backend (in progress)
 

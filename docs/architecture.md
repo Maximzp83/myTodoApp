@@ -47,6 +47,9 @@ The data currently lives in Supabase. A Laravel API in `backend/` is being built
 replace it (ADR-007); its rules are in `backend/AGENTS.md` and its deployment in
 `backend-deploy.md`. So far it serves only `GET /api/health`.
 
+In production the app and the API share one address: Firebase Hosting serves the app
+at `https://notivo.pp.ua` and forwards `/api/**` to the API (ADR-008, `hosting.md`).
+
 ## Composables
 
 Composable functions contain reusable reactive or derived behavior.
