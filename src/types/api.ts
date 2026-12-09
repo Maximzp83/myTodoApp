@@ -85,6 +85,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["note.index"];
+        put?: never;
+        post: operations["note.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notes/{note}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["note.destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["note.update"];
+        trace?: never;
+    };
+    "/notes/{note}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answers with the new position of every note of the account */
+        post: operations["note.move"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/note-tabs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["noteTab.index"];
+        put?: never;
+        post: operations["noteTab.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/note-tabs/{noteTab}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Its notes move to General: the database clears their tab_id */
+        delete: operations["noteTab.destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["noteTab.update"];
+        trace?: never;
+    };
     "/register": {
         parameters: {
             query?: never;
@@ -194,6 +276,57 @@ export interface components {
         };
         /** CategoryResource */
         CategoryResource: {
+            id: string;
+            name: string;
+        };
+        /**
+         * MoveNoteRequest
+         * @description Places the note in the route right after another note, or first when afterId is null.
+         */
+        MoveNoteRequest: {
+            /** Format: uuid */
+            afterId: string | null;
+        };
+        /** NotePositionResource */
+        NotePositionResource: {
+            id: string;
+            position: number;
+        };
+        /**
+         * NoteRequest
+         * @description Creates a note, or replaces the tab, title, and content of the one in the route.
+         *     A note may have an empty title and content: a new note starts empty.
+         */
+        NoteRequest: {
+            /**
+             * Format: uuid
+             * @description Null is the built-in General tab.
+             */
+            tabId: string | null;
+            /** @description An empty string arrives as null. */
+            title: string | null;
+            /** @description Kept as typed, without trimming (see bootstrap/app.php). */
+            content: string | null;
+        };
+        /** NoteResource */
+        NoteResource: {
+            id: string;
+            tabId: string | null;
+            title: string;
+            content: string;
+            /** @description ISO 8601 with microseconds, like Supabase sent. */
+            createdAt: string;
+            position: number;
+        };
+        /**
+         * NoteTabRequest
+         * @description Creates a tab, or renames the one in the route.
+         */
+        NoteTabRequest: {
+            name: string;
+        };
+        /** NoteTabResource */
+        NoteTabResource: {
             id: string;
             name: string;
         };
@@ -497,6 +630,241 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "note.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `NoteResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "note.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteRequest"];
+            };
+        };
+        responses: {
+            /** @description `NoteResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "note.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The note ID */
+                note: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "note.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The note ID */
+                note: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteRequest"];
+            };
+        };
+        responses: {
+            /** @description `NoteResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "note.move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The note ID */
+                note: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveNoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Array of `NotePositionResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotePositionResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "noteTab.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `NoteTabResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteTabResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "noteTab.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteTabRequest"];
+            };
+        };
+        responses: {
+            /** @description `NoteTabResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteTabResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "noteTab.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The note tab ID */
+                noteTab: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "noteTab.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The note tab ID */
+                noteTab: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteTabRequest"];
+            };
+        };
+        responses: {
+            /** @description `NoteTabResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteTabResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "auth.register": {

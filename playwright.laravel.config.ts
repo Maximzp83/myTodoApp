@@ -5,15 +5,15 @@ import { defineConfig, devices } from '@playwright/test'
  * End-to-end tests against the real Laravel API in backend/, with its PostgreSQL and
  * Mailpit. Start them first: `docker compose -f backend/compose.yaml up -d`.
  * The app runs with VITE_API_URL=/api, and its server forwards /api to the API.
- * Besides e2e/laravel, it runs the task and category scenarios that do not need the
- * mock API (see e2e/fixtures/cloud.ts).
+ * Besides e2e/laravel, it runs the task, category, and note scenarios that do not need
+ * the mock API (see e2e/fixtures/cloud.ts).
  */
 const port = process.env.CI ? 4174 : 5174
 process.env.E2E_BACKEND = 'laravel'
 
 export default defineConfig({
   testDir: './e2e',
-  testMatch: ['laravel/**/*.spec.ts', 'vue.spec.ts', 'categories.spec.ts'],
+  testMatch: ['laravel/**/*.spec.ts', 'vue.spec.ts', 'categories.spec.ts', 'notes.spec.ts'],
   grepInvert: /@mock-only/,
   timeout: 30 * 1000,
   expect: { timeout: 5000 },

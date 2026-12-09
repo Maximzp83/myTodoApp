@@ -64,6 +64,8 @@ there is always room to place a note between two others.
 Consequence:
 Only `reorder_note` and the column default for new notes change positions; saving a note
 never sends its position. A move may rewrite the positions of all the account's notes.
+The Laravel API keeps this design: `ReorderNote` runs the same statement under the same
+per-account lock, and `POST /api/notes/{id}/move` takes only the note to follow.
 
 ---
 

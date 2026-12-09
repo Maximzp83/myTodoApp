@@ -8,6 +8,8 @@ use App\Http\Controllers\Auth\SignInController;
 use App\Http\Controllers\Auth\SignOutController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CurrentUserController;
+use App\Http\Controllers\NoteController;
+use App\Http\Controllers\NoteTabController;
 use App\Http\Controllers\TodoController;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +34,22 @@ Route::prefix('api')->group(function () {
             ->whereUuid('todo')->can('modify', 'todo');
         Route::delete('/todos/{todo}', [TodoController::class, 'destroy'])
             ->whereUuid('todo')->can('modify', 'todo');
+
+        Route::get('/note-tabs', [NoteTabController::class, 'index']);
+        Route::post('/note-tabs', [NoteTabController::class, 'store']);
+        Route::patch('/note-tabs/{noteTab}', [NoteTabController::class, 'update'])
+            ->whereUuid('noteTab')->can('modify', 'noteTab');
+        Route::delete('/note-tabs/{noteTab}', [NoteTabController::class, 'destroy'])
+            ->whereUuid('noteTab')->can('modify', 'noteTab');
+
+        Route::get('/notes', [NoteController::class, 'index']);
+        Route::post('/notes', [NoteController::class, 'store']);
+        Route::patch('/notes/{note}', [NoteController::class, 'update'])
+            ->whereUuid('note')->can('modify', 'note');
+        Route::delete('/notes/{note}', [NoteController::class, 'destroy'])
+            ->whereUuid('note')->can('modify', 'note');
+        Route::post('/notes/{note}/move', [NoteController::class, 'move'])
+            ->whereUuid('note')->can('modify', 'note');
     });
 
     Route::post('/register', RegisterController::class)->middleware('throttle:register');

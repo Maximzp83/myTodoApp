@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { toNote, toNoteTab } from '@/services/notesApi'
+import { toNote, toNoteTab } from '@/services/supabaseNotesApi'
 
-describe('notesApi mapping', () => {
+describe('Supabase notes mapping', () => {
   it('maps a stored body to note content and keeps a missing tab as General', () => {
     expect(
       toNote({

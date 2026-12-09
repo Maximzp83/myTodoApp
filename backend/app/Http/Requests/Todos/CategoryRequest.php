@@ -6,7 +6,7 @@ namespace App\Http\Requests\Todos;
 
 use App\Models\Category;
 use App\Models\User;
-use App\Rules\UniqueCategoryName;
+use App\Rules\UniqueNameInAccount;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -21,7 +21,11 @@ final class CategoryRequest extends FormRequest
         return [
             'name' => [
                 'required', 'string', 'max:50',
-                new UniqueCategoryName($user, $category instanceof Category ? $category : null),
+                new UniqueNameInAccount(
+                    $user->categories(),
+                    UniqueNameInAccount::CATEGORY,
+                    $category instanceof Category ? $category : null,
+                ),
             ],
         ];
     }

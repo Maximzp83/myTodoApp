@@ -6,7 +6,7 @@ namespace App\Actions\Todos;
 
 use App\Models\Category;
 use App\Models\User;
-use App\Rules\UniqueCategoryName;
+use App\Rules\UniqueNameInAccount;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Validation\ValidationException;
 
@@ -28,7 +28,7 @@ final class SaveCategory
 
             return $category;
         } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['name' => UniqueCategoryName::MESSAGE]);
+            throw ValidationException::withMessages(['name' => UniqueNameInAccount::CATEGORY]);
         }
     }
 }

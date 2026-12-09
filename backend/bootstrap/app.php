@@ -17,8 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Cloud Run receives requests only through Google's front end, which adds
         // the client's address and the original scheme.
         $middleware->trustProxies(at: '*');
-        // A task's note keeps its spaces and line breaks exactly as typed.
-        $middleware->trimStrings(except: ['note']);
+        // A task's note and a note's content keep their spaces and line breaks.
+        $middleware->trimStrings(except: ['note', 'content']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

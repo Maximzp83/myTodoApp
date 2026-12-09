@@ -42,4 +42,16 @@ final class User extends Authenticatable implements MustVerifyEmailContract
     {
         return $this->hasMany(Todo::class);
     }
+
+    /** @return HasMany<NoteTab, $this> */
+    public function noteTabs(): HasMany
+    {
+        return $this->hasMany(NoteTab::class);
+    }
+
+    /** @return HasMany<Note, $this> */
+    public function notes(): HasMany
+    {
+        return $this->hasMany(Note::class);
+    }
 }

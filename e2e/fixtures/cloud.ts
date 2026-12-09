@@ -452,7 +452,62 @@ async function registerConfirmedAccount(request: APIRequestContext) {
   return email
 }
 
-export const test = base.extend<{ cloud: TestCloud; account: string }>({
+/** What the signed-in account has saved, read from the API in use (after login). */
+export interface StoredData {
+  todos(): Promise<{ title: string; note: string | null }[]>
+  notes(): Promise<{ title: string; content: string; tabId: string | null; createdAt: string }[]>
+  noteTabs(): Promise<{ id: string; name: string }[]>
+  /** Saves a note as the version without tabs did: in General, without a title. */
+  addNoteWithoutTab(content: string): Promise<void>
+}
+
+function storedInMock(cloud: TestCloud): StoredData {
+  return {
+    todos: async () => cloud.todos.map(({ title, note }) => ({ title, note })),
+    notes: async () =>
+      cloud.notes.map((note) => ({
+        title: note.title,
+        content: note.body,
+        tabId: note.tab_id,
+        createdAt: note.created_at,
+      })),
+    noteTabs: async () => cloud.noteTabs.map(({ id, name }) => ({ id, name })),
+    addNoteWithoutTab: async (content) => {
+      cloud.notes.push({
+        id: randomUUID(),
+        user_id: cloud.users[0]?.id ?? '',
+        title: '',
+        body: content,
+        tab_id: null,
+        created_at: '2026-10-01T09:00:00.000Z',
+        position: 1,
+      })
+    },
+  }
+}
+
+// The browser context's request client shares the page's session cookie.
+function storedInLaravel(request: APIRequestContext): StoredData {
+  const read = async <T>(path: string): Promise<T> => {
+    const response = await request.get(path, { headers: { Accept: 'application/json' } })
+    expect(response.status()).toBe(200)
+    return response.json()
+  }
+  return {
+    todos: () => read('/api/todos'),
+    notes: () => read('/api/notes'),
+    noteTabs: () => read('/api/note-tabs'),
+    addNoteWithoutTab: async (content) => {
+      const response = await request.post('/api/notes', {
+        data: { tabId: null, title: '', content },
+        headers: { Accept: 'application/json', 'Sec-Fetch-Site': 'same-origin' },
+      })
+      expect(response.status()).toBe(201)
+    },
+  }
+}
+
+export const test = base.extend<{ cloud: TestCloud; account: string; stored: StoredData }>({
   cloud: [
     async ({ context }, use) => {
       const cloud = new TestCloud()
@@ -470,5 +525,8 @@ export const test = base.extend<{ cloud: TestCloud; account: string }>({
     },
     { auto: true },
   ],
+  stored: async ({ cloud, context }, use) => {
+    await use(usesLaravel ? storedInLaravel(context.request) : storedInMock(cloud))
+  },
 })
 export { expect }

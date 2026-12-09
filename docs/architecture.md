@@ -48,11 +48,12 @@ The data currently lives in Supabase. A Laravel API in `backend/` is being built
 replace it (ADR-007); its rules are in `backend/AGENTS.md` and its deployment in
 `backend-deploy.md`.
 
-So far the API handles accounts (ADR-009), categories, and tasks. When `VITE_API_URL`
-is set, `src/services/auth.ts` and `todoApi.ts` use `laravelAuth.ts` and
-`laravelTodoApi.ts`; otherwise `supabaseAuth.ts` and `supabaseTodoApi.ts`. Stores call
-only `auth.ts` and `todoApi.ts`. `http.ts` sends requests to the API with the session
-cookie and turns its errors into messages. Notes still use Supabase in both cases.
+The API handles accounts (ADR-009), categories, tasks, notes, and tabs. When
+`VITE_API_URL` is set, `src/services/auth.ts`, `todoApi.ts`, and `notesApi.ts` use
+`laravelAuth.ts`, `laravelTodoApi.ts`, and `laravelNotesApi.ts`; otherwise their
+`supabase…` counterparts. Stores call only `auth.ts`, `todoApi.ts`, and `notesApi.ts`.
+`http.ts` sends requests to the API with the session cookie and turns its errors into
+messages.
 
 The API's answers and request bodies are typed by `src/types/api.ts`, generated from
 the API's OpenAPI description (ADR-010).

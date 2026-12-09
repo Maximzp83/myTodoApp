@@ -102,17 +102,18 @@ curl http://localhost:8000/api/health
 `backend/AGENTS.md` describes the commands and rules, and `docs/backend-deploy.md` the
 Google Cloud Run and Neon setup.
 
-So far the API handles accounts (registration with email confirmation, sign-in, and
-sign-out), categories, and tasks. Production still uses Supabase. To try them through
-Laravel, start the dev server with `VITE_API_URL=/api npm run dev`; it forwards `/api`
-to the API on port 8000, and Mailpit at http://localhost:8025 shows the confirmation
-emails. Notes still need Supabase in that mode, and tasks saved in the browser by the
-version without accounts are not imported.
+The API handles everything the app stores: accounts (registration with email
+confirmation, sign-in, and sign-out), categories, tasks, notes, tabs, and the order of
+notes. Production still uses Supabase. To try the app on Laravel, start the dev server
+with `VITE_API_URL=/api npm run dev`; it forwards `/api` to the API on port 8000, and
+Mailpit at http://localhost:8025 shows the confirmation emails. Tasks saved in the
+browser by the version without accounts are not imported in that mode.
 
-`npm run test:e2e:laravel` runs the account scenarios in `e2e/laravel` and the task and
-category scenarios against the running Docker stack, in Google Chrome. Scenarios that
-need the mock API are tagged `@mock-only` and skipped there. CI runs them in
-`e2e-laravel.yml`.
+`npm run test:e2e:laravel` runs the account scenarios in `e2e/laravel` and the task,
+category, and note scenarios against the running Docker stack, in Google Chrome. They
+check saved data through the `stored` fixture, which reads it from the API in use.
+Scenarios that need the mock API are tagged `@mock-only` and skipped there. CI runs them
+in `e2e-laravel.yml`.
 
 The app's types for the API, `src/types/api.ts`, are generated from
 `backend/openapi.json`. After changing an endpoint, run

@@ -33,7 +33,7 @@ test.beforeEach(async ({ page }) => {
   await login(page)
 })
 
-test('adds, edits, and deletes a task note in a dialog', async ({ page, cloud }) => {
+test('adds, edits, and deletes a task note in a dialog', async ({ page, stored }) => {
   await page.getByLabel('New Todo', { exact: true }).fill('Buy milk')
   await page.getByRole('button', { name: 'Add Todo', exact: true }).click()
   await page.getByRole('button', { name: 'Add note to Buy milk', exact: true }).click()
@@ -45,7 +45,7 @@ test('adds, edits, and deletes a task note in a dialog', async ({ page, cloud })
   await expect(dialog).toBeHidden()
   const noteButton = page.getByRole('button', { name: 'Note for Buy milk', exact: true })
   await expect(noteButton).toBeFocused()
-  expect(cloud.todos[0]?.note).toBe('Two liters,\nlactose free')
+  expect((await stored.todos())[0]?.note).toBe('Two liters,\nlactose free')
 
   await page.reload()
   await noteButton.click()
@@ -59,19 +59,11 @@ test('adds, edits, and deletes a task note in a dialog', async ({ page, cloud })
   await dialog.getByRole('button', { name: 'Delete note', exact: true }).click()
   await expect(dialog).toBeHidden()
   await expect(page.getByRole('button', { name: 'Add note to Buy milk' })).toBeAttached()
-  expect(cloud.todos[0]?.note).toBeNull()
+  expect((await stored.todos())[0]?.note).toBeNull()
 })
 
-test('keeps existing notes in General and isolates notes by tab', async ({ page, cloud }) => {
-  cloud.notes.push({
-    id: crypto.randomUUID(),
-    user_id: cloud.users[0]?.id ?? '',
-    title: '',
-    body: 'Written before tabs existed',
-    tab_id: null,
-    created_at: '2026-10-01T09:00:00.000Z',
-    position: 1,
-  })
+test('keeps existing notes in General and isolates notes by tab', async ({ page, stored }) => {
+  await stored.addNoteWithoutTab('Written before tabs existed')
   await openNotes(page)
   await page.getByRole('button', { name: 'Refresh', exact: true }).click()
 
@@ -92,8 +84,8 @@ test('keeps existing notes in General and isolates notes by tab', async ({ page,
   await createTab(page, 'Ideas')
   await expect(page.getByText('No notes in this tab yet.')).toBeVisible()
   await createNote(page, 'Weekend plan', 'Hike\nCinema')
-  const savedNote = cloud.notes.find((note) => note.title === 'Weekend plan')
-  expect(savedNote?.tab_id).toBe(cloud.noteTabs[0]?.id)
+  const savedNote = (await stored.notes()).find((note) => note.title === 'Weekend plan')
+  expect(savedNote?.tabId).toBe((await stored.noteTabs())[0]?.id)
 
   const noteButton = page.getByRole('button', { name: /^Weekend plan/ })
   await noteButton.click()
@@ -103,7 +95,7 @@ test('keeps existing notes in General and isolates notes by tab', async ({ page,
   const expectedDate = await page.evaluate(
     (createdAt) =>
       new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(createdAt)),
-    savedNote?.created_at ?? '',
+    savedNote?.createdAt ?? '',
   )
   await expect(dialog.locator('time')).toHaveText(expectedDate)
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
@@ -124,7 +116,7 @@ test('keeps existing notes in General and isolates notes by tab', async ({ page,
 
 test('edits a note in the dialog, guards unsaved changes, and deletes it', async ({
   page,
-  cloud,
+  stored,
 }) => {
   await openNotes(page)
   await createNote(page, 'Draft', 'First version')
@@ -141,7 +133,7 @@ test('edits a note in the dialog, guards unsaved changes, and deletes it', async
   page.once('dialog', (prompt) => void prompt.accept())
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
   await expect(dialog).toBeHidden()
-  expect(cloud.notes[0]?.body).toBe('First version')
+  expect((await stored.notes())[0]?.content).toBe('First version')
 
   await noteButton.click()
   await expect(content).toHaveValue('First version')
@@ -149,7 +141,7 @@ test('edits a note in the dialog, guards unsaved changes, and deletes it', async
   await content.fill('Second version')
   await content.press('ControlOrMeta+s')
   await expect(page.getByRole('dialog')).toBeHidden()
-  expect(cloud.notes[0]).toMatchObject({ title: 'Final', body: 'Second version' })
+  expect((await stored.notes())[0]).toMatchObject({ title: 'Final', content: 'Second version' })
 
   const finalButton = page.getByRole('button', { name: /^Final/ })
   await expect(finalButton).toBeFocused()
@@ -159,10 +151,13 @@ test('edits a note in the dialog, guards unsaved changes, and deletes it', async
   await expect(page.getByRole('dialog')).toBeHidden()
   await expect(finalButton).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'New note', exact: true })).toBeFocused()
-  expect(cloud.notes).toHaveLength(0)
+  expect(await stored.notes()).toHaveLength(0)
 })
 
-test('renames a tab and moves its notes to General when it is deleted', async ({ page, cloud }) => {
+test('renames a tab and moves its notes to General when it is deleted', async ({
+  page,
+  stored,
+}) => {
   await openNotes(page)
   await createTab(page, 'Ideas')
   await createNote(page, 'Idea one', 'Details')
@@ -178,7 +173,7 @@ test('renames a tab and moves its notes to General when it is deleted', async ({
     'aria-selected',
     'true',
   )
-  expect(cloud.noteTabs[0]?.name).toBe('Plans')
+  expect((await stored.noteTabs())[0]?.name).toBe('Plans')
 
   await page.getByRole('button', { name: 'Delete tab', exact: true }).click()
   await expect(page.getByText('Delete “Plans”? Its notes will move to General.')).toBeVisible()
@@ -189,14 +184,14 @@ test('renames a tab and moves its notes to General when it is deleted', async ({
     'true',
   )
   await expect(page.getByRole('button', { name: /^Idea one/ })).toBeVisible()
-  expect(cloud.noteTabs).toHaveLength(0)
-  expect(cloud.notes[0]?.tab_id).toBeNull()
+  expect(await stored.noteTabs()).toHaveLength(0)
+  expect((await stored.notes())[0]?.tabId).toBeNull()
 
   await page.getByRole('link', { name: 'Tasks', exact: true }).click()
   await expect(page.getByLabel('New Todo', { exact: true })).toBeVisible()
 })
 
-test('moves a note between tabs from the edit dialog only', async ({ page, cloud }) => {
+test('moves a note between tabs from the edit dialog only', async ({ page, stored }) => {
   await openNotes(page)
   await createTab(page, 'Ideas')
   await page.getByRole('tab', { name: 'General', exact: true }).click()
@@ -218,7 +213,7 @@ test('moves a note between tabs from the edit dialog only', async ({ page, cloud
   await expect(dialog).toBeHidden()
   await expect(noteButton).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'New note', exact: true })).toBeFocused()
-  expect(cloud.notes[0]?.tab_id).toBe(cloud.noteTabs[0]?.id)
+  expect((await stored.notes())[0]?.tabId).toBe((await stored.noteTabs())[0]?.id)
 
   await page.getByRole('tab', { name: 'Ideas', exact: true }).click()
   await noteButton.click()
@@ -228,7 +223,7 @@ test('moves a note between tabs from the edit dialog only', async ({ page, cloud
   await expect(noteButton).toHaveCount(0)
   await page.getByRole('tab', { name: 'General', exact: true }).click()
   await expect(noteButton).toBeVisible()
-  expect(cloud.notes[0]?.tab_id).toBeNull()
+  expect((await stored.notes())[0]?.tabId).toBeNull()
 })
 
 function noteRow(page: Page, title: string) {
@@ -281,7 +276,8 @@ test('reorders the notes of a tab by dragging and keeps the order', async ({ pag
   await expect(items).toContainText(['General note'])
 })
 
-test('moves notes with buttons shown only on focus and reverts a failed move', async ({
+// @mock-only: simulates a failed save in the mock API.
+test('moves notes with buttons shown only on focus and reverts a failed move @mock-only', async ({
   page,
   cloud,
 }) => {
