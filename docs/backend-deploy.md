@@ -138,10 +138,43 @@ gh variable set GCP_PROJECT_ID --body "$PROJECT_ID"
 
 The deploy job sets `APP_URL` to the app's address, `https://notivo.pp.ua`: links in
 emails lead there, and Firebase Hosting forwards them to the API (see `hosting.md`).
-Until production switches to the Laravel API, mail is written to the log instead of
-being sent.
 
 Then run **Actions → Backend → Run workflow** on `main`, or push a change to `backend/`.
 The last step prints the health answer of the deployed API:
 `{"status":"ok","database":"ok"}`. The first request after an idle period takes a few
 seconds longer while Cloud Run starts the container and Neon wakes the database.
+
+## 8. Mail
+
+The API sends confirmation emails from a Gmail account of its own, through Gmail's
+SMTP server with an app password (ADR-011). The deploy job reads the address from the
+repository variable `MAIL_ADDRESS`, which keeps it out of this public repository, and
+the app password from the secret `api-mail-password`. It fails while either is
+missing.
+
+1. Create a Gmail account for the app. Do not use a personal one: everyone who
+   registers sees the address.
+2. In that account, turn on 2-Step Verification (Google Account → Security), then
+   create an app password at https://myaccount.google.com/apppasswords.
+3. Create the secret and let the API read it:
+
+   ```sh
+   gcloud secrets create api-mail-password --replication-policy=user-managed \
+     --locations="$REGION"
+   gcloud secrets add-iam-policy-binding api-mail-password \
+     --member="serviceAccount:$RUNTIME_SA" --role=roles/secretmanager.secretAccessor
+   ```
+
+4. In your own terminal, store the app password without showing it, and set the
+   address:
+
+   ```sh
+   read -rs MAIL_PASSWORD   # paste the app password, then press Enter
+   printf '%s' "${MAIL_PASSWORD// /}" \
+     | gcloud secrets versions add api-mail-password --data-file=-
+   unset MAIL_PASSWORD
+   gh variable set MAIL_ADDRESS --body "the-app@gmail.com"
+   ```
+
+A new password or address takes effect with the next deploy. Gmail sends up to about
+500 emails a day from one account.

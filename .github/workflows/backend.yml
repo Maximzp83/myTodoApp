@@ -128,7 +128,12 @@ jobs:
           docker run --rm -e DB_URL="$DB_URL" "$IMAGE" php artisan migrate --force
       - name: Deploy to Cloud Run
         # One instance at most caps the cost; CPU is allocated only while serving requests.
+        # Mail goes through the app's Gmail account (ADR-011); its address is a variable
+        # so that it stays out of this public repository.
+        env:
+          MAIL_ADDRESS: ${{ vars.MAIL_ADDRESS }}
         run: |
+          test -n "$MAIL_ADDRESS" || { echo "Set MAIL_ADDRESS as described in docs/backend-deploy.md."; exit 1; }
           gcloud run deploy api \
             --image "$IMAGE" \
             --region "$REGION" \
@@ -138,8 +143,8 @@ jobs:
             --cpu-throttling \
             --memory 512Mi \
             --allow-unauthenticated \
-            --set-env-vars "APP_URL=https://notivo.pp.ua" \
-            --set-secrets "APP_KEY=api-app-key:latest,DB_URL=api-db-url:latest"
+            --set-env-vars "APP_URL=https://notivo.pp.ua,MAIL_MAILER=smtp,MAIL_SCHEME=smtps,MAIL_HOST=smtp.gmail.com,MAIL_PORT=465,MAIL_USERNAME=$MAIL_ADDRESS,MAIL_FROM_ADDRESS=$MAIL_ADDRESS" \
+            --set-secrets "APP_KEY=api-app-key:latest,DB_URL=api-db-url:latest,MAIL_PASSWORD=api-mail-password:latest"
       - name: Check the deployed API
         run: |
           URL="$(gcloud run services describe api --region "$REGION" --format 'value(status.url)')"

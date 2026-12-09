@@ -104,7 +104,8 @@ Google Cloud Run and Neon setup.
 
 The API handles everything the app stores: accounts (registration with email
 confirmation, sign-in, and sign-out), categories, tasks, notes, tabs, and the order of
-notes. Production still uses Supabase. To try the app on Laravel, start the dev server
+notes. Production uses it when the repository variable `VITE_API_URL` is `/api`; see
+`docs/data-migration.md`. To try the app on Laravel locally, start the dev server
 with `VITE_API_URL=/api npm run dev`; it forwards `/api` to the API on port 8000, and
 Mailpit at http://localhost:8025 shows the confirmation emails. Tasks saved in the
 browser by the version without accounts are not imported in that mode.

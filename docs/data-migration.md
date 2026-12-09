@@ -56,3 +56,22 @@ unset SUPABASE_DB_URL
 Then start the app on Laravel with `VITE_API_URL=/api npm run dev` in the repository
 root, sign in with your Supabase email and password, and check your tasks, categories,
 tabs, notes, and their order.
+
+## Switching production
+
+The production database must be empty: it receives the import before the app
+switches, so nothing is written to it in between.
+
+1. Stop using the app everywhere, phone included, until the switch is done. Changes
+   made in Supabase after the import do not move.
+2. Run the import with `DB_URL` set to the production connection string (the secret
+   `api-db-url`) and `SUPABASE_DB_URL` as above, from the local stack:
+   `docker compose exec -e DB_URL -e SUPABASE_DB_URL app php artisan supabase:import`.
+3. Set the repository variable `VITE_API_URL` to `/api` and run **Actions → Deploy Todo
+   app → Run workflow** on `main`.
+4. Open the app, sign in again with the same email and password, and check the data.
+   Register a second account to check that confirmation emails arrive.
+
+To switch back, delete the variable `VITE_API_URL` and run the deploy again. The app
+then shows the Supabase data again; what was saved through Laravel in the meantime
+stays only in the Laravel database.

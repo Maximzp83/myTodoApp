@@ -132,8 +132,7 @@ Consequence:
 Firebase Hosting forwards only the cookie `__session`, so the session cookie must keep
 that name. Sessions last 30 days after the last request. A new confirmation link is
 sent when an unconfirmed account tries to sign in, because the app has no other way to
-request one. Until production switches over, a build with `VITE_API_URL` uses Laravel
-for accounts and Supabase for data.
+request one. A build with `VITE_API_URL` uses Laravel for accounts and data.
 
 ---
 
@@ -155,3 +154,24 @@ fixed version, because its current release declares support only for TypeScript 
 the app uses TypeScript 6; that keeps it out of the app's dependencies. Scramble is a
 development dependency and does not ship in the production image.
 
+---
+
+## ADR-011 — The API sends email from its own Gmail account
+
+The production API sends confirmation emails from a Gmail account made for the app,
+over SMTP with an app password and Laravel's built-in mailer.
+
+Reason:
+Transactional email services want a domain they can trust, and the app's free domain
+does not qualify: Resend refuses free public domains such as `pp.ua`. Gmail needs no
+DNS records, costs nothing, and covers the app's mail, about 500 emails a day. SMTP
+needs no extra PHP package.
+
+Consequence:
+Emails come from an `@gmail.com` address, not from `notivo.pp.ua`. The address is the
+repository variable `MAIL_ADDRESS` and the app password is the secret
+`api-mail-password` (docs/backend-deploy.md). Mail stops if Google locks the account
+or ends app passwords; changing the `MAIL_*` settings of the deploy moves it to another
+SMTP service, such as Resend once the app has a paid domain. Mail is sent while the
+request waits, about a second, because Cloud Run runs no queue worker. Locally, Mailpit
+receives the mail.
