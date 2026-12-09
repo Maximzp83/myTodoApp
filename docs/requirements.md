@@ -99,7 +99,8 @@ Saving a blank note removes it.
 
 ## Notes page
 
-The Notes page (`/notes`) groups standalone notes into tabs.
+The Notes page is the start page (`/`), before Tasks (`/tasks`) in the navigation. It
+groups standalone notes into tabs.
 
 ### Tabs
 

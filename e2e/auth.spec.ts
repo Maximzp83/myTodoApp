@@ -4,7 +4,7 @@ test('registers, requests email confirmation, signs in, and signs out', async ({
   page,
   cloud,
 }, testInfo) => {
-  await page.goto('/')
+  await page.goto('/tasks')
   await expect(page.getByLabel('New Todo')).toHaveCount(0)
   await page.getByRole('button', { name: 'Register', exact: true }).click()
   await page.getByLabel('Email', { exact: true }).fill('new@example.com')
@@ -43,7 +43,7 @@ test('shares data between separate browsers and isolates another account', async
   browser,
   cloud,
 }) => {
-  await page.goto('/')
+  await page.goto('/tasks')
   await login(page)
   await page.getByLabel('New Todo').fill('Task from first computer')
   await page.getByRole('button', { name: 'Add Todo' }).click()
@@ -86,7 +86,7 @@ test('shares data between separate browsers and isolates another account', async
 })
 
 test('keeps drafts and confirmed data after a failed write', async ({ page, cloud }) => {
-  await page.goto('/')
+  await page.goto('/tasks')
   await login(page)
   cloud.failWrites = true
   await page.getByLabel('New Todo').fill('Keep my draft')
@@ -107,7 +107,7 @@ test('toggles immediately without locking the workspace and rolls back failed to
   page,
   cloud,
 }) => {
-  await page.goto('/')
+  await page.goto('/tasks')
   await login(page)
   await page.getByLabel('New Todo').fill('First task')
   await page.getByRole('button', { name: 'Add Todo', exact: true }).click()

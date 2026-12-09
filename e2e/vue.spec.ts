@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { test, expect, login } from './fixtures/cloud.js'
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/tasks')
   await page.evaluate(() => localStorage.clear())
   await page.reload()
   await login(page)

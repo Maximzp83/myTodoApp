@@ -34,7 +34,8 @@ Both expose actions for modifying their state.
 
 ## Routing
 
-`src/router` maps `/` to the task workspace and `/notes` to the Notes page. Firebase
+`src/router` maps `/`, the start page, to the Notes page and `/tasks` to the task
+workspace; the old `/notes` leads to `/`. Firebase
 Hosting answers every path that is not a file with `index.html`, so the app uses plain
 paths. Links from the time of hash URLs, such as `/#/notes` in bookmarks or from the old
 GitHub Pages address, become paths when the app starts. `main.ts` lets the auth store

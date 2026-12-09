@@ -22,7 +22,7 @@ async function openCategoryActions(page: Page, name: string) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/tasks')
   await page.evaluate(() => localStorage.clear())
   await page.reload()
   await login(page)

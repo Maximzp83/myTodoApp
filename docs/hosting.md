@@ -8,7 +8,7 @@ only a cookie named `__session` to Cloud Run, so the API's session cookie must u
 that name. See ADR-008 in `decisions.md` for why.
 
 `firebase.json` holds the configuration. Every path that is not a file, such as
-`/notes`, gets `index.html`, which the browser revalidates on every visit; the hashed
+`/tasks`, gets `index.html`, which the browser revalidates on every visit; the hashed
 files in `/assets/` are cached for a year. So a deploy reaches users on their next page
 load.
 
@@ -75,7 +75,7 @@ return to the new address. In **Authentication → URL Configuration**, set Site
 The app used to live at `https://maximzp83.github.io/myTodoApp/`. GitHub Pages now
 serves only `pages-redirect/index.html`, also as `404.html`, which forwards every
 visit to `notivo.pp.ua` and keeps the hash, so `#/notes` still arrives; the app turns it
-into `/notes`.
+into a path.
 
 The browser keeps local data per address. Tasks saved only in a browser on the old
 address, from before accounts existed, would stay behind; none were left when the

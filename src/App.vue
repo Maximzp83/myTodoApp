@@ -48,8 +48,8 @@ onMounted(() => {
       />
       <template v-else-if="user">
         <nav class="app-nav" aria-label="Sections">
-          <RouterLink class="app-nav__link" to="/">Tasks</RouterLink>
-          <RouterLink class="app-nav__link" to="/notes">Notes</RouterLink>
+          <RouterLink class="app-nav__link" to="/">Notes</RouterLink>
+          <RouterLink class="app-nav__link" to="/tasks">Tasks</RouterLink>
         </nav>
         <RouterView v-slot="{ Component }">
           <component

@@ -3,7 +3,7 @@ import { test, expect, login } from './fixtures/cloud.js'
 
 async function openNotes(page: Page) {
   await page.getByRole('link', { name: 'Notes', exact: true }).click()
-  await expect(page).toHaveURL(/\/notes$/)
+  await expect(page).toHaveURL('/')
   await expect(page.getByRole('button', { name: 'New note', exact: true })).toBeEnabled()
 }
 
@@ -33,23 +33,36 @@ test.beforeEach(async ({ page }) => {
   await login(page)
 })
 
-test('opens Notes from its address, after a reload, and from an old #/notes link', async ({
+test('starts on Notes, keeps Tasks at /tasks, and sends old Notes links to the start', async ({
   page,
 }) => {
   const notesShown = () =>
     expect(page.getByRole('button', { name: 'New note', exact: true })).toBeEnabled()
+  const tasksShown = () => expect(page.getByLabel('New Todo', { exact: true })).toBeVisible()
 
-  await page.goto('/notes')
+  await expect(page).toHaveURL('/')
   await notesShown()
+  await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link')).toHaveText([
+    'Notes',
+    'Tasks',
+  ])
+  await page.getByRole('link', { name: 'Tasks', exact: true }).click()
+  await expect(page).toHaveURL('/tasks')
+  await tasksShown()
   await page.reload()
-  await notesShown()
+  await tasksShown()
 
-  await page.goto('/#/notes')
-  await expect(page).toHaveURL(/^[^#]*\/notes$/)
-  await notesShown()
+  // Each link has another path than the page before it, so the app loads anew, as from a
+  // bookmark; going from / to /#/notes would only move to an anchor.
+  for (const oldLink of ['/#/notes', '/notes']) {
+    await page.goto(oldLink)
+    await expect(page).toHaveURL('/')
+    await notesShown()
+  }
 })
 
 test('adds, edits, and deletes a task note in a dialog', async ({ page, stored }) => {
+  await page.getByRole('link', { name: 'Tasks', exact: true }).click()
   await page.getByLabel('New Todo', { exact: true }).fill('Buy milk')
   await page.getByRole('button', { name: 'Add Todo', exact: true }).click()
   await page.getByRole('button', { name: 'Add note to Buy milk', exact: true }).click()
