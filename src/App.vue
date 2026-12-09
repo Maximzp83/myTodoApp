@@ -23,7 +23,7 @@ onMounted(() => {
     <section class="todo-card" aria-labelledby="todo-heading">
       <header class="todo-header">
         <div class="todo-header__top">
-          <h1 id="todo-heading">My Todos</h1>
+          <h1 id="todo-heading">Notivo</h1>
           <button
             class="button button--theme"
             type="button"

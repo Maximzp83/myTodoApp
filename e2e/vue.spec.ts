@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('manages, filters, and persists Todos', async ({ page }) => {
-  await expect(page.getByRole('heading', { name: 'My Todos' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Notivo' })).toBeVisible()
 
   const input = page.getByLabel('New Todo')
   await input.fill('  First task  ')

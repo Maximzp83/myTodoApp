@@ -35,7 +35,7 @@ test('registers, confirms the email from the link, and stays signed in', async (
   await page.goto(await confirmationPath(email))
 
   await signedInAs(page, email)
-  await expect(page).toHaveURL('/#/')
+  await expect(page).toHaveURL('/')
   await page.reload()
   await signedInAs(page, email)
   await page.getByRole('button', { name: 'Sign out', exact: true }).click()
@@ -69,7 +69,7 @@ test('explains a confirmation link that is broken or already used', async ({ pag
   await expect(page.getByRole('alert')).toHaveText(
     'This confirmation link is invalid or has expired. Sign in to get a new one.',
   )
-  await expect(page).toHaveURL('/#/')
+  await expect(page).toHaveURL('/')
 
   await page.goto(path)
   await signedInAs(page, email)
@@ -131,7 +131,7 @@ test('sets a new password from an emailed link that works once', async ({ page }
   await page.goto(resetLink)
   await expect(page.getByRole('heading', { name: 'Set a new password' })).toBeVisible()
   // The token leaves the address as soon as the app has read it.
-  await expect(page).toHaveURL('/#/')
+  await expect(page).toHaveURL('/')
   await page.getByLabel('New password', { exact: true }).fill('new-password-1')
   await page.getByRole('button', { name: 'Save password' }).click()
   await signedInAs(page, email)

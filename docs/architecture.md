@@ -34,9 +34,12 @@ Both expose actions for modifying their state.
 
 ## Routing
 
-`src/router` maps `#/` to the task workspace and `#/notes` to the Notes page.
-Hash history was chosen for GitHub Pages, which has no fallback for unknown paths;
-it also keeps the links that the old address forwards working.
+`src/router` maps `/` to the task workspace and `/notes` to the Notes page. Firebase
+Hosting answers every path that is not a file with `index.html`, so the app uses plain
+paths. Links from the time of hash URLs, such as `/#/notes` in bookmarks or from the old
+GitHub Pages address, become paths when the app starts. `main.ts` lets the auth store
+take the one-time values of email links out of the address before the router starts,
+since the router's first navigation would write them back.
 
 ## Services
 

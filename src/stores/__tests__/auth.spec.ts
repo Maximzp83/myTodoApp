@@ -78,6 +78,7 @@ describe('auth store', () => {
   it('explains a confirmation link that could not sign in', async () => {
     vi.mocked(api.takeEmailConfirmation).mockReturnValue('invalid')
     const store = useAuthStore()
+    store.takeEmailLink()
     await store.initialize()
     expect(store.user).toBeNull()
     expect(store.error).toBe(
@@ -88,6 +89,7 @@ describe('auth store', () => {
   it('asks to sign in after a link for an already confirmed email', async () => {
     vi.mocked(api.takeEmailConfirmation).mockReturnValue('already-confirmed')
     const store = useAuthStore()
+    store.takeEmailLink()
     await store.initialize()
     expect(store.notice).toBe('Your email is already confirmed. Please sign in.')
     expect(store.error).toBe('')
@@ -98,6 +100,7 @@ describe('auth store', () => {
     vi.mocked(api.takePasswordReset).mockReturnValue(reset)
     vi.mocked(api.resetPassword).mockResolvedValue(user)
     const store = useAuthStore()
+    store.takeEmailLink()
     await store.initialize()
     expect(store.passwordReset).toEqual(reset)
 
@@ -114,6 +117,7 @@ describe('auth store', () => {
       new Error('This password reset link is invalid or has expired. Request a new one.'),
     )
     const store = useAuthStore()
+    store.takeEmailLink()
     await store.initialize()
 
     await store.resetPassword('new-password')

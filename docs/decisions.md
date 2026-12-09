@@ -110,7 +110,8 @@ Consequence:
 Hosting forwards only the cookie named `__session` to Cloud Run, so the API's session
 cookie must use that name, and an API request may take at most 60 seconds. Data saved
 only in a browser stays with the old GitHub Pages address and must be imported there
-before that address is retired.
+before that address is retired. Hosting answers every path that is not a file with
+`index.html`, so the app uses plain paths such as `/notes` instead of hash URLs.
 
 ---
 

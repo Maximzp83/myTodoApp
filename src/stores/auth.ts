@@ -23,15 +23,23 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = nextUser
   }
 
-  async function initialize() {
-    if (initializing || initialized.value) return
-    initializing = true
+  /**
+   * Takes what an email link brought in the address: a password reset, or the outcome of
+   * a confirmation. main.ts calls it before the router starts, because the router's first
+   * navigation would write the link's one-time values back into the address.
+   */
+  function takeEmailLink() {
     passwordReset.value = authService.takePasswordReset()
     const confirmation = authService.takeEmailConfirmation()
     if (confirmation === 'invalid')
       error.value = 'This confirmation link is invalid or has expired. Sign in to get a new one.'
     if (confirmation === 'already-confirmed')
       notice.value = 'Your email is already confirmed. Please sign in.'
+  }
+
+  async function initialize() {
+    if (initializing || initialized.value) return
+    initializing = true
     try {
       if (!configured)
         throw new Error('Account services are unavailable. Please contact the site owner.')
@@ -130,6 +138,7 @@ export const useAuthStore = defineStore('auth', () => {
     passwordReset,
     error,
     notice,
+    takeEmailLink,
     initialize,
     authenticate,
     requestPasswordReset,

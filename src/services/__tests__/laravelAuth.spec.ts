@@ -122,11 +122,11 @@ describe('Laravel accounts', () => {
   })
 
   it('reads the outcome of a confirmation link once and removes it from the address', () => {
-    window.history.replaceState(null, '', '/?email-confirmation=already-confirmed#/notes')
+    window.history.replaceState(null, '', '/notes?email-confirmation=already-confirmed')
 
     expect(takeEmailConfirmation()).toBe('already-confirmed')
     expect(window.location.search).toBe('')
-    expect(window.location.hash).toBe('#/notes')
+    expect(window.location.pathname).toBe('/notes')
     expect(takeEmailConfirmation()).toBeNull()
 
     window.history.replaceState(null, '', '/?email-confirmation=unexpected')
@@ -134,11 +134,11 @@ describe('Laravel accounts', () => {
   })
 
   it('reads a reset link once and removes its token and email from the address', () => {
-    window.history.replaceState(null, '', '/?password-reset=token-1&email=a%40example.com#/')
+    window.history.replaceState(null, '', '/?password-reset=token-1&email=a%40example.com')
 
     expect(takePasswordReset()).toEqual({ email: 'a@example.com', token: 'token-1' })
     expect(window.location.search).toBe('')
-    expect(window.location.hash).toBe('#/')
+    expect(window.location.pathname).toBe('/')
     expect(takePasswordReset()).toBeNull()
 
     window.history.replaceState(null, '', '/?password-reset=token-1')

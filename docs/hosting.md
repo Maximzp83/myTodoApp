@@ -7,9 +7,10 @@ the browser needs no CORS, and the API's cookies are first-party. Hosting forwar
 only a cookie named `__session` to Cloud Run, so the API's session cookie must use
 that name. See ADR-008 in `decisions.md` for why.
 
-`firebase.json` holds the configuration. `index.html` is revalidated on every visit,
-and the hashed files in `/assets/` are cached for a year, so a deploy reaches users on
-their next page load.
+`firebase.json` holds the configuration. Every path that is not a file, such as
+`/notes`, gets `index.html`, which the browser revalidates on every visit; the hashed
+files in `/assets/` are cached for a year. So a deploy reaches users on their next page
+load.
 
 Every push to `main` that changes the app runs `.github/workflows/deploy.yml`. Its
 `hosting` job verifies and builds the app, deploys it with the Firebase CLI as
@@ -73,8 +74,8 @@ return to the new address. In **Authentication → URL Configuration**, set Site
 
 The app used to live at `https://maximzp83.github.io/myTodoApp/`. GitHub Pages now
 serves only `pages-redirect/index.html`, also as `404.html`, which forwards every
-visit to `notivo.pp.ua` and keeps the hash, so `#/notes` and sign-in tokens from older
-confirmation emails still arrive.
+visit to `notivo.pp.ua` and keeps the hash, so `#/notes` still arrives; the app turns it
+into `/notes`.
 
 The browser keeps local data per address. Tasks saved only in a browser on the old
 address, from before accounts existed, would stay behind; none were left when the

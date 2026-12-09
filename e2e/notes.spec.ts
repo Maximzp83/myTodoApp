@@ -3,7 +3,7 @@ import { test, expect, login } from './fixtures/cloud.js'
 
 async function openNotes(page: Page) {
   await page.getByRole('link', { name: 'Notes', exact: true }).click()
-  await expect(page).toHaveURL(/#\/notes$/)
+  await expect(page).toHaveURL(/\/notes$/)
   await expect(page.getByRole('button', { name: 'New note', exact: true })).toBeEnabled()
 }
 
@@ -31,6 +31,22 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate(() => localStorage.clear())
   await page.reload()
   await login(page)
+})
+
+test('opens Notes from its address, after a reload, and from an old #/notes link', async ({
+  page,
+}) => {
+  const notesShown = () =>
+    expect(page.getByRole('button', { name: 'New note', exact: true })).toBeEnabled()
+
+  await page.goto('/notes')
+  await notesShown()
+  await page.reload()
+  await notesShown()
+
+  await page.goto('/#/notes')
+  await expect(page).toHaveURL(/^[^#]*\/notes$/)
+  await notesShown()
 })
 
 test('adds, edits, and deletes a task note in a dialog', async ({ page, stored }) => {
