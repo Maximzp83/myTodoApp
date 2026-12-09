@@ -78,6 +78,17 @@ The action should not be displayed or should be disabled when there are no compl
 
 Todos must persist between browser reloads using localStorage.
 
+## Password reset
+
+With the Laravel API, the sign-in form offers "Forgot your password?":
+
+- The user enters an email and sees the same message whether or not an account uses it.
+  An existing account gets an email with a link, at most one a minute.
+- The link opens the app with a form for the new password, at least 8 characters. The
+  link works once and for 60 minutes; an invalid, used, or expired link shows an error.
+- Saving the new password signs this browser in, signs the account out everywhere else,
+  and confirms its email.
+
 ## Task note
 
 Each task has a note button. When a task has a note, the button is always visible;

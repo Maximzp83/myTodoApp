@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -42,8 +43,23 @@ class AppServiceProvider extends ServiceProvider
             absolute: false,
         )));
 
+        // The reset link opens the app, which asks for the new password and sends it
+        // with the token to POST /api/reset-password.
+        ResetPassword::createUrlUsing(function (mixed $user, string $token): string {
+            assert($user instanceof User);
+
+            return url('/').'/?'.http_build_query([
+                'password-reset' => $token,
+                'email' => $user->getEmailForPasswordReset(),
+            ]);
+        });
+
         RateLimiter::for('register', fn (Request $request) => Limit::perHour(
             Config::integer('auth.registrations_per_hour'),
+        )->by((string) $request->ip()));
+
+        RateLimiter::for('password-reset-email', fn (Request $request) => Limit::perHour(
+            Config::integer('auth.password_reset_emails_per_hour'),
         )->by((string) $request->ip()));
     }
 }

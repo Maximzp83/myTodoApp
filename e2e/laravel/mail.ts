@@ -19,11 +19,11 @@ async function messagesTo(email: string) {
 }
 
 /**
- * The path of the newest confirmation link sent to the address, after the expected
+ * The path of a link in the newest email sent to the address, after the expected
  * number of emails has arrived. The link's host is the API's APP_URL, so tests open
  * the path on their own server.
  */
-export async function confirmationPath(email: string, count = 1) {
+async function linkPath(email: string, count: number, link: RegExp) {
   let newest: MessageSummary | undefined
   await expect
     .poll(async () => {
@@ -35,8 +35,18 @@ export async function confirmationPath(email: string, count = 1) {
   if (!newest) throw new Error(`No email to ${email}`)
   const response = await fetch(`${mailpit}/api/v1/message/${newest.ID}`)
   const { Text } = (await response.json()) as { Text: string }
-  const link = Text.match(/https?:\/\/\S+\/api\/email\/verify\/[^\s)\]]+/)?.[0]
-  if (!link) throw new Error(`No confirmation link in the email to ${email}`)
-  const url = new URL(link)
+  const found = Text.match(link)?.[0]
+  if (!found) throw new Error(`No link matching ${link} in the email to ${email}`)
+  const url = new URL(found)
   return `${url.pathname}${url.search}`
+}
+
+/** The confirmation link of the newest email, the count-th to the address. */
+export function confirmationPath(email: string, count = 1) {
+  return linkPath(email, count, /https?:\/\/\S+\/api\/email\/verify\/[^\s)\]]+/)
+}
+
+/** The password reset link of the newest email, the count-th to the address. */
+export function passwordResetPath(email: string, count: number) {
+  return linkPath(email, count, /https?:\/\/\S+\/\?password-reset=[^\s)\]]+/)
 }

@@ -11,6 +11,9 @@ import {
   signOut,
   signUp,
   takeEmailConfirmation,
+  takePasswordReset,
+  requestPasswordReset,
+  resetPassword,
 } from '@/services/laravelAuth'
 import type { AccountUser } from '@/types/auth'
 
@@ -128,5 +131,37 @@ describe('Laravel accounts', () => {
 
     window.history.replaceState(null, '', '/?email-confirmation=unexpected')
     expect(takeEmailConfirmation()).toBe('invalid')
+  })
+
+  it('reads a reset link once and removes its token and email from the address', () => {
+    window.history.replaceState(null, '', '/?password-reset=token-1&email=a%40example.com#/')
+
+    expect(takePasswordReset()).toEqual({ email: 'a@example.com', token: 'token-1' })
+    expect(window.location.search).toBe('')
+    expect(window.location.hash).toBe('#/')
+    expect(takePasswordReset()).toBeNull()
+
+    window.history.replaceState(null, '', '/?password-reset=token-1')
+    expect(takePasswordReset()).toBeNull()
+    expect(window.location.search).toBe('')
+  })
+
+  it('asks for a reset link and sets the new password with the token', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
+    fetchMock.mockResolvedValueOnce(json(user))
+
+    await requestPasswordReset('a@example.com')
+    await expect(
+      resetPassword({ email: 'a@example.com', token: 'token-1' }, 'new-password'),
+    ).resolves.toEqual(user)
+
+    const sent = fetchMock.mock.calls.map(([url, init]) => [url, JSON.parse(String(init?.body))])
+    expect(sent).toEqual([
+      ['/api/forgot-password', { email: 'a@example.com' }],
+      [
+        '/api/reset-password',
+        { email: 'a@example.com', token: 'token-1', password: 'new-password' },
+      ],
+    ])
   })
 })

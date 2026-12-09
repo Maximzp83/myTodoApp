@@ -128,4 +128,16 @@ return [
 
     'registrations_per_hour' => (int) env('AUTH_REGISTRATIONS_PER_HOUR', 10),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Password reset emails per hour
+    |--------------------------------------------------------------------------
+    |
+    | Likewise for requests of a password reset link, on top of the broker's
+    | limit of one link a minute per account.
+    |
+    */
+
+    'password_reset_emails_per_hour' => (int) env('AUTH_PASSWORD_RESET_EMAILS_PER_HOUR', 10),
+
 ];

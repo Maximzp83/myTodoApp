@@ -2,6 +2,7 @@
 import { onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
 import AuthPanel from '@/components/AuthPanel.vue'
+import PasswordResetPanel from '@/components/PasswordResetPanel.vue'
 import { useTheme } from '@/composables/useTheme'
 import { useAccountNotes } from '@/composables/useAccountNotes'
 import { useAccountTodos } from '@/composables/useAccountTodos'
@@ -37,6 +38,14 @@ onMounted(() => {
       <p v-if="!authStore.initialized" class="account-message" role="status">
         Restoring your session…
       </p>
+      <PasswordResetPanel
+        v-else-if="authStore.passwordReset"
+        :busy="authStore.busy"
+        :email="authStore.passwordReset.email"
+        :error="authStore.error"
+        @submit="authStore.resetPassword"
+        @dismiss="authStore.dismissPasswordReset"
+      />
       <template v-else-if="user">
         <nav class="app-nav" aria-label="Sections">
           <RouterLink class="app-nav__link" to="/">Tasks</RouterLink>
@@ -57,9 +66,11 @@ onMounted(() => {
         v-else
         :busy="authStore.busy"
         :configured="authStore.configured"
+        :can-reset-password="authStore.canResetPassword"
         :error="authStore.error"
         :notice="authStore.notice"
         @submit="authStore.authenticate"
+        @request-reset="authStore.requestPasswordReset"
       />
     </section>
   </main>

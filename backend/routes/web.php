@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Auth\ConfirmEmailController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Auth\ResetPasswordController;
+use App\Http\Controllers\Auth\SendPasswordResetLinkController;
 use App\Http\Controllers\Auth\SignInController;
 use App\Http\Controllers\Auth\SignOutController;
 use App\Http\Controllers\CategoryController;
@@ -55,6 +57,9 @@ Route::prefix('api')->group(function () {
     Route::post('/register', RegisterController::class)->middleware('throttle:register');
     Route::post('/login', SignInController::class);
     Route::post('/logout', SignOutController::class);
+    Route::post('/forgot-password', SendPasswordResetLinkController::class)->middleware('throttle:password-reset-email');
+    // The token already protects the reset; the limit is a second line of defence.
+    Route::post('/reset-password', ResetPasswordController::class)->middleware('throttle:60,1');
     // The signature already protects the link; the limit is a second line of defence.
     Route::get('/email/verify/{id}/{hash}', ConfirmEmailController::class)
         ->middleware('throttle:60,1')

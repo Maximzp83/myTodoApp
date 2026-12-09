@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { confirmationPath, newEmail } from './mail.js'
+import { confirmationPath, newEmail, passwordResetPath } from './mail.js'
 
 const password = 'password123'
 
@@ -110,4 +110,43 @@ test('signs in and out in every open tab at once', async ({ page, context }) => 
   await signedOut(page)
   await signIn(otherTab, email)
   await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible()
+})
+
+test('sets a new password from an emailed link that works once', async ({ page }) => {
+  const email = newEmail()
+  await register(page, email)
+  await page.goto(await confirmationPath(email))
+  await signedInAs(page, email)
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await signedOut(page)
+
+  await page.getByRole('button', { name: 'Forgot your password?' }).click()
+  await page.getByLabel('Email', { exact: true }).fill(email)
+  await page.getByRole('button', { name: 'Send reset link' }).click()
+  await expect(page.getByRole('status')).toHaveText(
+    'If an account uses this email, we sent it a link to set a new password. The link works for 60 minutes.',
+  )
+
+  const resetLink = await passwordResetPath(email, 2)
+  await page.goto(resetLink)
+  await expect(page.getByRole('heading', { name: 'Set a new password' })).toBeVisible()
+  // The token leaves the address as soon as the app has read it.
+  await expect(page).toHaveURL('/#/')
+  await page.getByLabel('New password', { exact: true }).fill('new-password-1')
+  await page.getByRole('button', { name: 'Save password' }).click()
+  await signedInAs(page, email)
+
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await signIn(page, email)
+  await expect(page.getByRole('alert')).toHaveText('These credentials do not match our records.')
+  await page.getByLabel('Password', { exact: true }).fill('new-password-1')
+  await page.getByRole('button', { name: 'Sign in', exact: true }).last().click()
+  await signedInAs(page, email)
+
+  await page.goto(resetLink)
+  await page.getByLabel('New password', { exact: true }).fill('new-password-2')
+  await page.getByRole('button', { name: 'Save password' }).click()
+  await expect(page.getByRole('alert')).toHaveText(
+    'This password reset link is invalid or has expired. Request a new one.',
+  )
 })

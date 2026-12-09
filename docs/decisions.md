@@ -134,6 +134,12 @@ that name. Sessions last 30 days after the last request. A new confirmation link
 sent when an unconfirmed account tries to sign in, because the app has no other way to
 request one. A build with `VITE_API_URL` uses Laravel for accounts and data.
 
+A forgotten password is reset with two more endpoints and Laravel's password broker. The
+emailed link opens the app with the token in the address, which the app removes at once
+and sends back with the new password. A reset signs the account out of every other
+session, since the old password may be known to someone else, and confirms the email,
+since the link proves it.
+
 ---
 
 ## ADR-010 — The app's API types are generated from the API's OpenAPI description

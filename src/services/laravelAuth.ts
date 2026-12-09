@@ -1,5 +1,5 @@
 import { ApiError, apiRequest, apiSend, onUnauthorized } from '@/services/http'
-import type { AccountUser, EmailConfirmation } from '@/types/auth'
+import type { AccountUser, EmailConfirmation, PasswordReset } from '@/types/auth'
 
 function accountUser(value: unknown): AccountUser {
   if (
@@ -82,4 +82,34 @@ export function takeEmailConfirmation(): EmailConfirmation | null {
   url.searchParams.delete(confirmationParam)
   window.history.replaceState(window.history.state, '', url)
   return value === 'already-confirmed' ? 'already-confirmed' : 'invalid'
+}
+
+/** Emails a reset link if an account uses this email; the answer does not say which. */
+export async function requestPasswordReset(email: string) {
+  await apiSend('/forgot-password', { method: 'POST', body: { email } })
+}
+
+/** Sets the new password with a reset link's token. The account is then signed in. */
+export async function resetPassword(reset: PasswordReset, password: string) {
+  const user = accountUser(
+    await apiRequest('/reset-password', { method: 'POST', body: { ...reset, password } }),
+  )
+  announceAccountChange()
+  return user
+}
+
+const resetParams = ['password-reset', 'email']
+
+/**
+ * Reads, then removes from the address, the token and email of a reset link, so the
+ * token does not stay in the address bar or the browser history.
+ */
+export function takePasswordReset(): PasswordReset | null {
+  const url = new URL(window.location.href)
+  const token = url.searchParams.get('password-reset')
+  const email = url.searchParams.get('email')
+  if (token === null) return null
+  for (const param of resetParams) url.searchParams.delete(param)
+  window.history.replaceState(window.history.state, '', url)
+  return token && email ? { email, token } : null
 }

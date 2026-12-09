@@ -92,4 +92,51 @@ describe('auth store', () => {
     expect(store.notice).toBe('Your email is already confirmed. Please sign in.')
     expect(store.error).toBe('')
   })
+
+  it('opens a reset link from the address, saves the new password, and signs in', async () => {
+    const reset = { email: 'a@example.com', token: 'token-1' }
+    vi.mocked(api.takePasswordReset).mockReturnValue(reset)
+    vi.mocked(api.resetPassword).mockResolvedValue(user)
+    const store = useAuthStore()
+    await store.initialize()
+    expect(store.passwordReset).toEqual(reset)
+
+    await store.resetPassword('new-password')
+
+    expect(api.resetPassword).toHaveBeenCalledWith(reset, 'new-password')
+    expect(store.user).toEqual(user)
+    expect(store.passwordReset).toBeNull()
+  })
+
+  it('keeps the reset link after a failed reset until it is dismissed', async () => {
+    vi.mocked(api.takePasswordReset).mockReturnValue({ email: 'a@example.com', token: 'old' })
+    vi.mocked(api.resetPassword).mockRejectedValue(
+      new Error('This password reset link is invalid or has expired. Request a new one.'),
+    )
+    const store = useAuthStore()
+    await store.initialize()
+
+    await store.resetPassword('new-password')
+
+    expect(store.error).toBe(
+      'This password reset link is invalid or has expired. Request a new one.',
+    )
+    expect(store.passwordReset).not.toBeNull()
+    expect(store.user).toBeNull()
+    store.dismissPasswordReset()
+    expect(store.passwordReset).toBeNull()
+    expect(store.error).toBe('')
+  })
+
+  it('asks for a reset link without saying whether the account exists', async () => {
+    vi.mocked(api.requestPasswordReset).mockResolvedValue()
+    const store = useAuthStore()
+
+    await store.requestPasswordReset('  a@example.com ')
+
+    expect(api.requestPasswordReset).toHaveBeenCalledWith('a@example.com')
+    expect(store.notice).toBe(
+      'If an account uses this email, we sent it a link to set a new password. The link works for 60 minutes.',
+    )
+  })
 })
