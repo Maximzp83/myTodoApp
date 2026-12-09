@@ -115,6 +115,9 @@ check saved data through the `stored` fixture, which reads it from the API in us
 Scenarios that need the mock API are tagged `@mock-only` and skipped there. CI runs them
 in `e2e-laravel.yml`.
 
+`php artisan supabase:import` copies the accounts and data from Supabase into the API's
+database; `docs/data-migration.md` describes it and the rehearsal on the local stack.
+
 The app's types for the API, `src/types/api.ts`, are generated from
 `backend/openapi.json`. After changing an endpoint, run
 `docker compose -f backend/compose.yaml exec app composer api:export` and then

@@ -53,6 +53,13 @@ and Resources, and the Vue app generates its types from it. After changing an en
 run `docker compose exec app composer api:export`, then `npm run api:types` in the
 repository root, and commit both files. CI fails while either is out of date.
 
+## Moving data from Supabase
+
+`php artisan supabase:import` reads the Supabase database through the `supabase`
+connection (SUPABASE_DB_URL) and fills this one; see `../docs/data-migration.md`. Keep it
+in step with the schema: a new column that holds data from Supabase needs a mapping in
+`app/Actions/Import/ImportSupabaseData.php` and a case in its test.
+
 ## Statelessness
 
 Cloud Run instances keep nothing between requests and can stop at any time:
