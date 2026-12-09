@@ -15,11 +15,13 @@ FROM base AS dev
 # Production image for Cloud Run.
 FROM base AS prod
 # The connection itself comes from DB_URL; see .env.example for why the rest is set.
-ENV APP_ENV=production \
+ENV APP_NAME=Notivo \
+    APP_ENV=production \
     APP_DEBUG=false \
     LOG_CHANNEL=stderr \
     DB_CONNECTION=pgsql \
     SESSION_DRIVER=database \
+    SESSION_SECURE_COOKIE=true \
     CACHE_STORE=database \
     QUEUE_CONNECTION=sync
 COPY composer.json composer.lock ./

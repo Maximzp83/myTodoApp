@@ -116,4 +116,16 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Registrations per hour
+    |--------------------------------------------------------------------------
+    |
+    | Every registration sends an email, so one address may register only this
+    | many accounts per hour. Local development and end-to-end tests raise it.
+    |
+    */
+
+    'registrations_per_hour' => (int) env('AUTH_REGISTRATIONS_PER_HOUR', 10),
+
 ];

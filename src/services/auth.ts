@@ -1,42 +1,16 @@
-import type { User } from '@supabase/supabase-js'
-import { getSupabase } from '@/services/supabase'
-import type { AccountUser } from '@/types/auth'
+import * as laravelAuth from '@/services/laravelAuth'
+import * as supabaseAuth from '@/services/supabaseAuth'
+import { isApiConfigured } from '@/services/http'
+import { isCloudConfigured } from '@/services/supabase'
 
-function accountUser(user: User | undefined): AccountUser | null {
-  return user ? { id: user.id, email: user.email ?? '' } : null
-}
+// Accounts move from Supabase to the Laravel API. Until production switches over,
+// a build with VITE_API_URL signs in through Laravel; tasks and notes still use Supabase.
+const backend = isApiConfigured ? laravelAuth : supabaseAuth
 
-export async function getCurrentUser() {
-  const { data, error } = await getSupabase().auth.getSession()
-  if (error) throw error
-  return accountUser(data.session?.user)
-}
+export const isAuthConfigured = isApiConfigured || isCloudConfigured
+export const { getCurrentUser, onAccountChange, signIn, signUp, signOut } = backend
 
-export function onAccountChange(callback: (user: AccountUser | null) => void) {
-  const { data } = getSupabase().auth.onAuthStateChange((_event, session) => {
-    // Keep this callback synchronous: the SDK holds its session lock here.
-    callback(accountUser(session?.user))
-  })
-  return () => data.subscription.unsubscribe()
-}
-
-export async function signIn(email: string, password: string) {
-  const { data, error } = await getSupabase().auth.signInWithPassword({ email, password })
-  if (error) throw error
-  return accountUser(data.user)
-}
-
-export async function signUp(email: string, password: string) {
-  const { data, error } = await getSupabase().auth.signUp({
-    email,
-    password,
-    options: { emailRedirectTo: new URL(import.meta.env.BASE_URL, window.location.origin).href },
-  })
-  if (error) throw error
-  return accountUser(data.session?.user)
-}
-
-export async function signOut() {
-  const { error } = await getSupabase().auth.signOut({ scope: 'local' })
-  if (error) throw error
+export function takeEmailConfirmation() {
+  // Supabase returns from its confirmation link signed in, with nothing to report.
+  return isApiConfigured ? laravelAuth.takeEmailConfirmation() : null
 }

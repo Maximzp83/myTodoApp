@@ -34,6 +34,17 @@ Tests use the separate `todo_test` database, so they never touch development dat
 - Do not use `@phpstan-ignore` or loosen `phpstan.neon` without a documented reason.
 - Prefer Laravel and PHP features before adding a Composer package.
 
+## Routes and accounts
+
+- The Vue app calls the API from its own origin. Its endpoints are in `routes/web.php`
+  under `/api`: they use the session cookie `__session` (the only cookie Firebase
+  Hosting forwards) and Laravel's protection against cross-site requests.
+  `routes/api.php` holds stateless endpoints, such as the health check.
+- An account signs in only after its email is confirmed; the confirmation link signs
+  the browser in. Links are signed without their host, because the API sees its Cloud
+  Run address while links use `APP_URL`, the app's address.
+- Emails are stored in lower case.
+
 ## Statelessness
 
 Cloud Run instances keep nothing between requests and can stop at any time:

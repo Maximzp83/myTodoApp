@@ -136,6 +136,11 @@ gh variable set GCP_RUNTIME_SERVICE_ACCOUNT --body "$RUNTIME_SA"
 gh variable set GCP_PROJECT_ID --body "$PROJECT_ID"
 ```
 
+The deploy job sets `APP_URL` to the app's address, `https://notivo.pp.ua`: links in
+emails lead there, and Firebase Hosting forwards them to the API (see `hosting.md`).
+Until production switches to the Laravel API, mail is written to the log instead of
+being sent.
+
 Then run **Actions → Backend → Run workflow** on `main`, or push a change to `backend/`.
 The last step prints the health answer of the deployed API:
 `{"status":"ok","database":"ok"}`. The first request after an idle period takes a few

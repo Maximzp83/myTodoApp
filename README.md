@@ -100,7 +100,16 @@ curl http://localhost:8000/api/health
 ```
 
 `backend/AGENTS.md` describes the commands and rules, and `docs/backend-deploy.md` the
-Google Cloud Run and Neon setup. The app does not use the API yet.
+Google Cloud Run and Neon setup.
+
+So far the API handles accounts: registration with email confirmation, sign-in, and
+sign-out. Production still uses Supabase. To try accounts through Laravel, start the
+dev server with `VITE_API_URL=/api npm run dev`; it forwards `/api` to the API on port
+8000, and Mailpit at http://localhost:8025 shows the confirmation emails. Tasks and
+notes still need Supabase in that mode.
+
+`npm run test:e2e:laravel` runs the account scenarios in `e2e/laravel` against the
+running Docker stack, in Google Chrome. CI runs them in `e2e-laravel.yml`.
 
 ### Verification
 

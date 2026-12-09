@@ -74,4 +74,22 @@ describe('auth store', () => {
     expect(store.user).toBeNull()
     expect(api.signOut).toHaveBeenCalledTimes(1)
   })
+
+  it('explains a confirmation link that could not sign in', async () => {
+    vi.mocked(api.takeEmailConfirmation).mockReturnValue('invalid')
+    const store = useAuthStore()
+    await store.initialize()
+    expect(store.user).toBeNull()
+    expect(store.error).toBe(
+      'This confirmation link is invalid or has expired. Sign in to get a new one.',
+    )
+  })
+
+  it('asks to sign in after a link for an already confirmed email', async () => {
+    vi.mocked(api.takeEmailConfirmation).mockReturnValue('already-confirmed')
+    const store = useAuthStore()
+    await store.initialize()
+    expect(store.notice).toBe('Your email is already confirmed. Please sign in.')
+    expect(store.error).toBe('')
+  })
 })

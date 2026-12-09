@@ -2,7 +2,6 @@ import { onScopeDispose, ref } from 'vue'
 import { defineStore } from 'pinia'
 import * as authService from '@/services/auth'
 import { errorMessage } from '@/services/errors'
-import { isCloudConfigured } from '@/services/supabase'
 import type { AccountUser, AuthMode } from '@/types/auth'
 
 export const useAuthStore = defineStore('auth', () => {
@@ -11,7 +10,7 @@ export const useAuthStore = defineStore('auth', () => {
   const busy = ref(false)
   const error = ref('')
   const notice = ref('')
-  const configured = isCloudConfigured
+  const configured = authService.isAuthConfigured
   let initializing = false
   let accountVersion = 0
   let unsubscribe: (() => void) | undefined
@@ -24,6 +23,11 @@ export const useAuthStore = defineStore('auth', () => {
   async function initialize() {
     if (initializing || initialized.value) return
     initializing = true
+    const confirmation = authService.takeEmailConfirmation()
+    if (confirmation === 'invalid')
+      error.value = 'This confirmation link is invalid or has expired. Sign in to get a new one.'
+    if (confirmation === 'already-confirmed')
+      notice.value = 'Your email is already confirmed. Please sign in.'
     try {
       if (!configured)
         throw new Error('Account services are unavailable. Please contact the site owner.')

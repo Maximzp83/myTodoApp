@@ -46,7 +46,12 @@ todoStorage.ts is responsible for reading and writing Todo data to localStorage.
 
 The data currently lives in Supabase. A Laravel API in `backend/` is being built to
 replace it (ADR-007); its rules are in `backend/AGENTS.md` and its deployment in
-`backend-deploy.md`. So far it serves only `GET /api/health`.
+`backend-deploy.md`.
+
+So far the API handles accounts (ADR-009). `src/services/auth.ts` chooses the account
+service: `laravelAuth.ts` when `VITE_API_URL` is set, otherwise `supabaseAuth.ts`.
+`http.ts` sends requests to the API with the session cookie and turns its errors into
+messages. Tasks and notes still use Supabase in both cases.
 
 In production the app and the API share one address: Firebase Hosting serves the app
 at `https://notivo.pp.ua` and forwards `/api/**` to the API (ADR-008, `hosting.md`).

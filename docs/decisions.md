@@ -109,3 +109,27 @@ Hosting forwards only the cookie named `__session` to Cloud Run, so the API's se
 cookie must use that name, and an API request may take at most 60 seconds. Data saved
 only in a browser stays with the old GitHub Pages address and must be imported there
 before that address is retired.
+
+---
+
+## ADR-009 — Accounts in Laravel use a session cookie and their own endpoints
+
+The Laravel API signs people in with an ordinary Laravel session in the cookie
+`__session`, protected against cross-site requests by Laravel. Registration, sign-in,
+sign-out, and email confirmation are four small endpoints in `backend/`, without
+Sanctum or Fortify.
+
+Reason:
+The app and the API share one origin (ADR-008), so a first-party session cookie that
+JavaScript cannot read is enough; Sanctum exists to share sessions across subdomains.
+Fortify signs an account in right after registration, and its confirmation link works
+only for a signed-in account. Supabase, which the app keeps behaving like, signs in
+only after confirmation, and its link itself signs in.
+
+Consequence:
+Firebase Hosting forwards only the cookie `__session`, so the session cookie must keep
+that name. Sessions last 30 days after the last request. A new confirmation link is
+sent when an unconfirmed account tries to sign in, because the app has no other way to
+request one. Until production switches over, a build with `VITE_API_URL` uses Laravel
+for accounts and Supabase for data.
+

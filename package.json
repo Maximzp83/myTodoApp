@@ -23,6 +23,7 @@
     "format:check": "prettier --check --experimental-cli src/ e2e/",
     "verify": "run-s type-check type-check:e2e lint format:check test:unit:run build-only",
     "verify:e2e": "npm run test:e2e -- --project=chrome",
+    "test:e2e:laravel": "playwright test --config playwright.laravel.config.ts",
     "verify:full": "run-s verify verify:e2e"
   },
   "dependencies": {

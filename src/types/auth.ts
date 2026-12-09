@@ -4,3 +4,6 @@ export interface AccountUser {
 }
 
 export type AuthMode = 'sign-in' | 'sign-up'
+
+/** How a confirmation link that did not sign in ended. */
+export type EmailConfirmation = 'already-confirmed' | 'invalid'

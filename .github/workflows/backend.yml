@@ -127,6 +127,7 @@ jobs:
             --cpu-throttling \
             --memory 512Mi \
             --allow-unauthenticated \
+            --set-env-vars "APP_URL=https://notivo.pp.ua" \
             --set-secrets "APP_KEY=api-app-key:latest,DB_URL=api-db-url:latest"
       - name: Check the deployed API
         run: |

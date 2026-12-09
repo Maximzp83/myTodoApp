@@ -1,0 +1,41 @@
+name: End-to-end with the Laravel API
+
+# The Vue app against the real API, PostgreSQL, and Mailpit from backend/compose.yaml,
+# the same stack as local development. See playwright.laravel.config.ts.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**/*.md', 'docs/**']
+  pull_request:
+    paths-ignore: ['**/*.md', 'docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-laravel-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Start the API, PostgreSQL, and Mailpit
+        working-directory: backend
+        run: |
+          docker compose up -d --build --wait
+          docker compose exec -T app composer setup
+          curl -sf --retry 30 --retry-all-errors --retry-delay 1 http://localhost:8000/api/health
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      # Uses the Google Chrome that GitHub's Ubuntu runners have installed.
+      - run: npm run test:e2e:laravel
+      - name: Show the API log
+        if: failure()
+        working-directory: backend
+        run: docker compose logs app
