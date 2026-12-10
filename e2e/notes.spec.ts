@@ -96,8 +96,17 @@ test('adds, edits, and deletes a task note in a dialog', async ({ page, stored }
   await noteButton.click()
   await dialog.getByRole('button', { name: 'Delete note', exact: true }).click()
   await expect(dialog).toBeHidden()
-  await expect(page.getByRole('button', { name: 'Add note to Buy milk' })).toBeAttached()
+  const addNoteButton = page.getByRole('button', { name: 'Add note to Buy milk', exact: true })
+  await expect(addNoteButton).toBeFocused()
   expect((await stored.todos())[0]?.note).toBeNull()
+
+  // The button of an empty note shows on hover or keyboard focus, not after the mouse left.
+  await page.mouse.move(0, 0)
+  await expect(addNoteButton).toHaveCSS('opacity', '0')
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab')
+  await expect(addNoteButton).toBeFocused()
+  await expect(addNoteButton).toHaveCSS('opacity', '1')
 })
 
 function noteRow(page: Page, title: string) {

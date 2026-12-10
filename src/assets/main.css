@@ -1110,7 +1110,9 @@ button:disabled {
   background: var(--color-surface-hover);
 }
 
-/* The note button of a task without a note, and the actions, show on hover or focus. */
+/* The note button of a task without a note, and the actions, show on hover or keyboard focus.
+  Not on any focus: a closed dialog or menu returns focus to its button, which would then stay
+  visible after the mouse left, for example after a note was deleted. */
 .todo-item__note--empty {
   color: var(--color-text-subtle);
   background: transparent;
@@ -1118,9 +1120,10 @@ button:disabled {
 }
 
 .todo-item:hover .todo-item__note--empty,
-.todo-item:focus-within .todo-item__note--empty,
+.todo-item:has(:focus-visible) .todo-item__note--empty,
 .todo-item:hover .todo-item__more,
-.todo-item:focus-within .todo-item__more {
+.todo-item:has(:focus-visible) .todo-item__more,
+.todo-item__more[aria-expanded='true'] {
   opacity: 1;
 }
 
