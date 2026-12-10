@@ -1041,8 +1041,9 @@ button:disabled {
   font-weight: var(--weight-bold);
 }
 
+/* Muted rather than subtle: a done task must still be readable (4.5:1). */
 .todo-item--completed .todo-item__title {
-  color: var(--color-text-subtle);
+  color: var(--color-text-muted);
   text-decoration: line-through;
 }
 
