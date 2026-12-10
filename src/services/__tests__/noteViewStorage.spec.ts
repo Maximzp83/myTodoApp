@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { loadNoteView, saveNoteView } from '@/services/noteViewStorage'
+import {
+  loadNotePreviews,
+  loadNoteView,
+  saveNotePreviews,
+  saveNoteView,
+} from '@/services/noteViewStorage'
 import { NoteView } from '@/types/note'
 
 describe('noteViewStorage', () => {
@@ -34,5 +39,26 @@ describe('noteViewStorage', () => {
     })
 
     expect(saveNoteView(NoteView.Cards)).toBe(false)
+  })
+
+  it('shows the previews until they are turned off, and again when turned on', () => {
+    expect(loadNotePreviews()).toBe(true)
+
+    expect(saveNotePreviews(false)).toBe(true)
+    expect(loadNotePreviews()).toBe(false)
+    expect(saveNotePreviews(true)).toBe(true)
+    expect(loadNotePreviews()).toBe(true)
+  })
+
+  it('shows the previews when storage cannot be read, and reports when it cannot save', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('Storage unavailable')
+    })
+    expect(loadNotePreviews()).toBe(true)
+
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Storage unavailable')
+    })
+    expect(saveNotePreviews(false)).toBe(false)
   })
 })

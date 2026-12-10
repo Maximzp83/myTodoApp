@@ -202,6 +202,31 @@ for (const view of ['List', 'Cards'] as const) {
       await expect(noteButton).toBeVisible()
     })
 
+    test('turns the note previews off and keeps that choice apart from the view', async ({
+      page,
+    }) => {
+      await createNote(page, 'Weekend plan', 'Hike and cinema')
+      const note = noteRow(page, 'Weekend plan')
+      const previews = page.getByRole('button', { name: 'Previews', exact: true })
+      await expect(note).toContainText('Hike and cinema')
+      await expect(previews).toHaveAttribute('aria-pressed', 'true')
+
+      await previews.click()
+      await expect(previews).toHaveAttribute('aria-pressed', 'false')
+      await expect(note).toContainText('Weekend plan')
+      await expect(note).not.toContainText('Hike and cinema')
+
+      await page.reload()
+      await expect(previews).toHaveAttribute('aria-pressed', 'false')
+      await expect(note).not.toContainText('Hike and cinema')
+      await expect(page.getByRole('button', { name: view, exact: true })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+      await previews.click()
+      await expect(note).toContainText('Hike and cinema')
+    })
+
     test('edits a note in the dialog, guards unsaved changes, and deletes it', async ({
       page,
       stored,

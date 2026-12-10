@@ -33,6 +33,7 @@ function mountReorderable(notes: Note[], view: NoteView = NoteView.List) {
       notes,
       idPrefix: 'n',
       view,
+      showPreviews: true,
       onReorder(id: string, afterId: string | null) {
         reorders.push([id, afterId])
         const others = current.filter((note) => note.id !== id)
@@ -132,7 +133,7 @@ describe('NoteList', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(2026, 9, 16, 9))
     const wrapper = mount(NoteList, {
-      props: { notes: [titled, untitled], idPrefix: 'n', view: NoteView.List },
+      props: { notes: [titled, untitled], idPrefix: 'n', view: NoteView.List, showPreviews: true },
     })
     const items = wrapper.findAll('.note-list__item')
     expect(items[0]?.attributes('id')).toBe('n-note-1')
@@ -150,7 +151,7 @@ describe('NoteList', () => {
     const note = { ...titled, content: '  Milk\n\n  bread   and eggs ' }
     const empty = { ...titled, id: 'note-3', content: '   ' }
     const wrapper = mount(NoteList, {
-      props: { notes: [note, empty], idPrefix: 'n', view: NoteView.List },
+      props: { notes: [note, empty], idPrefix: 'n', view: NoteView.List, showPreviews: true },
     })
     const [item, emptyItem] = wrapper.findAll('.note-list__item')
     expect(item?.get('.note-list__preview').text()).toBe('Milk bread and eggs')
@@ -160,9 +161,19 @@ describe('NoteList', () => {
     expect(emptyItem?.attributes('aria-describedby')).toBe('n-note-3-date')
   })
 
+  it('leaves the previews out when they are turned off', () => {
+    const wrapper = mount(NoteList, {
+      props: { notes: [titled], idPrefix: 'n', view: NoteView.List, showPreviews: false },
+    })
+    const item = wrapper.get('.note-list__item')
+    expect(item.find('.note-list__preview').exists()).toBe(false)
+    expect(item.text()).not.toContain('Milk')
+    expect(item.attributes('aria-describedby')).toBe('n-note-1-date')
+  })
+
   it('shows the same list as cards', () => {
     const wrapper = mount(NoteList, {
-      props: { notes: [titled], idPrefix: 'n', view: NoteView.Cards },
+      props: { notes: [titled], idPrefix: 'n', view: NoteView.Cards, showPreviews: true },
     })
     const list = wrapper.get('ul')
     expect(list.attributes('aria-label')).toBe('Notes')
@@ -170,7 +181,9 @@ describe('NoteList', () => {
   })
 
   it('shows an empty state for a tab without notes that offers a new note', async () => {
-    const wrapper = mount(NoteList, { props: { notes: [], idPrefix: 'n', view: NoteView.List } })
+    const wrapper = mount(NoteList, {
+      props: { notes: [], idPrefix: 'n', view: NoteView.List, showPreviews: true },
+    })
     expect(wrapper.find('ul').exists()).toBe(false)
     expect(wrapper.get('.empty-state__title').text()).toBe('No notes in this tab yet.')
     expect(wrapper.get('.empty-state__hint').text()).not.toBe('')

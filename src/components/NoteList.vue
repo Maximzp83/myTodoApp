@@ -4,7 +4,13 @@ import EmptyState from '@/components/EmptyState.vue'
 import { useDragReorder } from '@/composables/useDragReorder'
 import { formatNoteDate, formatRelativeNoteDate, NoteView, type Note } from '@/types/note'
 
-const props = defineProps<{ notes: Note[]; idPrefix: string; view: NoteView }>()
+const props = defineProps<{
+  notes: Note[]
+  idPrefix: string
+  view: NoteView
+  // Without previews each note shows its title and date only.
+  showPreviews: boolean
+}>()
 const emit = defineEmits<{
   open: [id: string]
   reorder: [id: string, afterId: string | null]
@@ -24,6 +30,7 @@ function noteTitle(note: Note) {
 
 // The start of the content as one paragraph; CSS shows the first lines of it.
 function notePreview(note: Note) {
+  if (!props.showPreviews) return ''
   return note.content.replace(/\s+/g, ' ').trim().slice(0, 240)
 }
 
@@ -55,7 +62,10 @@ async function moveTo(id: string, index: number, focusId?: string) {
     v-if="notes.length > 0"
     ref="list"
     class="note-list"
-    :class="{ 'note-list--cards': view === NoteView.Cards }"
+    :class="{
+      'note-list--cards': view === NoteView.Cards,
+      'note-list--no-previews': !showPreviews,
+    }"
     aria-label="Notes"
   >
     <li

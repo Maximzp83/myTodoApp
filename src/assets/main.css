@@ -511,6 +511,13 @@ button:disabled {
   background: var(--color-accent-soft);
 }
 
+/* Sets Previews, which turns on and off, apart from the choice between List and Cards. */
+.view-switch__divider {
+  width: 1px;
+  margin: var(--space-1);
+  background: var(--color-border);
+}
+
 .workspace__title {
   min-width: 0;
   margin: 0;
@@ -1407,6 +1414,11 @@ button:disabled {
   align-items: start;
   gap: var(--space-2);
   padding: var(--space-4);
+}
+
+/* Without previews a card holds its title and date only. */
+.note-list--no-previews .note-list__item {
+  min-height: 0;
 }
 
 /* Two lines of title, clear of the drag handle in the corner. */

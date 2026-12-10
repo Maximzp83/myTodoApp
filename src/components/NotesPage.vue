@@ -8,7 +8,7 @@ import NoteTabForm from '@/components/NoteTabForm.vue'
 import NoteTabs from '@/components/NoteTabs.vue'
 import NoteViewSwitch from '@/components/NoteViewSwitch.vue'
 import { useActiveNoteTab } from '@/composables/useActiveNoteTab'
-import { useNoteView } from '@/composables/useNoteView'
+import { useNotePreviews, useNoteView } from '@/composables/useNoteView'
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges'
 import { useNotesStore } from '@/stores/notes'
 import { DEFAULT_NOTE_TAB_NAME, type NoteDraft } from '@/types/note'
@@ -18,6 +18,7 @@ const notesStore = useNotesStore()
 const { tabs, notes } = storeToRefs(notesStore)
 const { activeTabId, tabNotes, tabCounts } = useActiveNoteTab(tabs, notes)
 const noteView = useNoteView()
+const notePreviews = useNotePreviews()
 const panelId = useId()
 const noteIdPrefix = useId()
 const newNoteButton = useTemplateRef('newNoteButton')
@@ -162,7 +163,7 @@ async function removeNote() {
       <div class="workspace__header">
         <h2 class="workspace__title">{{ activeTabName }}</h2>
         <div class="workspace__tools">
-          <NoteViewSwitch v-model="noteView" />
+          <NoteViewSwitch v-model="noteView" v-model:previews="notePreviews" />
           <button
             ref="newNoteButton"
             class="button button--primary workspace__new"
@@ -189,6 +190,7 @@ async function removeNote() {
         <NoteList
           :notes="tabNotes"
           :view="noteView"
+          :show-previews="notePreviews"
           :id-prefix="noteIdPrefix"
           @open="dialogNoteId = $event"
           @reorder="notesStore.reorderNote"
