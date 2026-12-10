@@ -87,7 +87,7 @@ watch(
         />
       </svg>
       <label class="sr-only" for="todo-category">Category</label>
-      <select id="todo-category" v-model="categoryId" class="todo-form__option">
+      <select id="todo-category" v-model="categoryId" class="select select--small">
         <option :value="null">Uncategorized</option>
         <option v-for="category in categories" :key="category.id" :value="category.id">
           {{ category.name }}
@@ -109,7 +109,7 @@ watch(
         <path d="M5 21V4.5M5 4.5h11.5l-2 4 2 4H5" />
       </svg>
       <label class="sr-only" for="todo-priority">Priority</label>
-      <select id="todo-priority" v-model.number="priorityId" class="todo-form__option">
+      <select id="todo-priority" v-model.number="priorityId" class="select select--small">
         <option
           v-for="option in prioritiesList"
           :key="option.id"

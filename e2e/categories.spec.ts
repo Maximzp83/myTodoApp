@@ -477,3 +477,30 @@ test('adds a task to the tab it is added in, not to a category chosen on All tas
   await page.getByRole('tab', { name: 'Work', exact: true }).click()
   await expect(page.getByRole('checkbox', { name: 'Added in Uncategorized' })).toHaveCount(0)
 })
+
+test('chooses from the styled select lists with the pointer', async ({ page }) => {
+  // Elsewhere the list is the system one, which a test cannot click.
+  test.skip(
+    !(await page.evaluate(() => CSS.supports('appearance', 'base-select'))),
+    'This browser shows the system list.',
+  )
+  await createCategory(page, 'Work')
+  await page.getByRole('tab', { name: 'All tasks', exact: true }).click()
+  const priority = page.getByLabel('Priority', { exact: true })
+  await priority.click()
+  await priority.getByRole('option', { name: 'High', exact: true }).click()
+  await expect(priority).toHaveValue('3')
+  await addTodo(page, 'Picked with the pointer')
+
+  // The list of the select in the task menu leaves the menu open until a category is chosen.
+  await openTaskActions(page, 'Picked with the pointer')
+  const category = page.getByLabel('Category for Picked with the pointer')
+  await category.click()
+  await category.getByRole('option', { name: 'Work', exact: true }).click()
+  await expect(
+    page.getByRole('button', { name: 'Actions for Picked with the pointer', exact: true }),
+  ).toHaveAttribute('aria-expanded', 'false')
+  await page.getByRole('tab', { name: 'Work', exact: true }).click()
+  const row = page.getByRole('listitem').filter({ hasText: 'Picked with the pointer' })
+  await expect(row.getByText('High', { exact: true })).toBeVisible()
+})

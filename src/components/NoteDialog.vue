@@ -111,7 +111,7 @@ function remove() {
       />
       <template v-if="note">
         <label class="category-form__label" :for="`${id}-tab`">Tab</label>
-        <select :id="`${id}-tab`" v-model="tabId" class="todo-form__select" :disabled="busy">
+        <select :id="`${id}-tab`" v-model="tabId" class="select" :disabled="busy">
           <option :value="null">{{ DEFAULT_NOTE_TAB_NAME }}</option>
           <option v-for="tab in tabs" :key="tab.id" :value="tab.id">{{ tab.name }}</option>
         </select>

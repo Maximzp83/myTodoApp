@@ -106,7 +106,7 @@ function changeCategory(event: Event) {
             </label>
             <select
               :id="`category-${todo.id}`"
-              class="todo-form__select"
+              class="select select--small"
               :value="todo.categoryId ?? ''"
               @change="changeCategory"
             >
