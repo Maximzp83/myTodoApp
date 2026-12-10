@@ -955,9 +955,10 @@ button:disabled {
   list-style: none;
 }
 
+/* Checkbox, title, priority, and buttons. */
 .todo-item {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--space-3);
   min-height: 3.25rem;
@@ -995,6 +996,11 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: var(--space-1);
+}
+
+/* Wide enough for the longest name, Critical, so that the dots line up from row to row. */
+.todo-item__priority {
+  min-width: 5.25em;
 }
 
 .todo-item__tag {
@@ -1640,6 +1646,20 @@ button:disabled {
   }
 
   .todo-item {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: var(--space-1);
     padding-inline: var(--space-4) var(--space-2);
+  }
+
+  /* A third column would leave the title too little room: the priority goes under it. */
+  .todo-item__priority {
+    grid-row: 2;
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  .todo-item__actions {
+    grid-row: 1 / span 2;
+    grid-column: 3;
   }
 }

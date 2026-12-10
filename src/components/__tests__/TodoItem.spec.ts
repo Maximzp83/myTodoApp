@@ -30,17 +30,13 @@ describe('TodoItem', () => {
   })
 
   it('shows the priority, and the category only where the tab does not name it', () => {
+    // In reading order: the priority comes after the title and its category.
     const texts = (wrapper: ReturnType<typeof mountItem>) =>
-      wrapper.get('.todo-item__content').element.children
-    expect([...texts(mountItem())].map((part) => part.textContent)).toEqual([
-      'Write report',
-      'High',
-      'Work',
-    ])
-    expect([...texts(mountItem(false))].map((part) => part.textContent)).toEqual([
-      'Write report',
-      'High',
-    ])
+      wrapper
+        .findAll('.todo-item__title, .todo-item__tag, .todo-priority')
+        .map((part) => part.text())
+    expect(texts(mountItem())).toEqual(['Write report', 'Work', 'High'])
+    expect(texts(mountItem(false))).toEqual(['Write report', 'High'])
   })
 
   it('keeps the date, the category, and Delete in the actions menu', async () => {

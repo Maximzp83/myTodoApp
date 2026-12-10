@@ -54,9 +54,12 @@ function changeCategory(event: Event) {
     />
     <div class="todo-item__content">
       <label class="todo-item__title" :for="`todo-${todo.id}`">{{ todo.title }}</label>
-      <span class="todo-priority" :data-priority-id="todo.priorityId">{{ priorityLabel }}</span>
       <span v-if="showCategory && categoryName" class="todo-item__tag">{{ categoryName }}</span>
     </div>
+    <!-- A column of its own, so that priorities line up whatever the length of the title. -->
+    <span class="todo-priority todo-item__priority" :data-priority-id="todo.priorityId">
+      {{ priorityLabel }}
+    </span>
     <div class="todo-item__actions">
       <button
         class="todo-item__note"
