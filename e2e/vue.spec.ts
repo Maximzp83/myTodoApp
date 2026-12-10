@@ -215,3 +215,15 @@ test('keeps a task draft and closes the sheet when the screen changes layout', a
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(addSheet).toBeHidden()
 })
+
+test('serves every icon that the page links to', async ({ page, request }) => {
+  const hrefs = await page
+    .locator('link[rel="icon"], link[rel="apple-touch-icon"]')
+    .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''))
+  expect(hrefs).toHaveLength(3)
+  for (const href of hrefs) {
+    const response = await request.get(href)
+    expect(response.ok(), href).toBe(true)
+    expect(response.headers()['content-type'], href).toMatch(/^image\//)
+  }
+})
