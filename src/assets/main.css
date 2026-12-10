@@ -673,7 +673,7 @@ button:disabled {
   border: 0;
   border-radius: var(--radius-sm);
   padding: var(--space-1) var(--space-2);
-  color: var(--color-text-muted);
+  color: var(--color-text);
   background: var(--color-surface-hover);
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
@@ -846,7 +846,7 @@ button:disabled {
 
 .category-tab__count {
   flex: none;
-  color: var(--color-text-subtle);
+  color: var(--color-text-muted);
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
@@ -861,6 +861,8 @@ button:disabled {
   background: var(--color-accent-soft);
 }
 
+/* On the hover background the muted color is too light to read. */
+.category-tab:hover .category-tab__count,
 .category-tab[aria-selected='true'] .category-tab__count {
   color: inherit;
 }

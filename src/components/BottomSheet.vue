@@ -9,16 +9,18 @@ const emit = defineEmits<{ close: [] }>()
 
 const isPhone = useMediaQuery(PHONE_MEDIA_QUERY)
 const titleId = useId()
+const bodyId = useId()
 const dialog = useTemplateRef('dialog')
 const body = useTemplateRef('body')
 
-watch([dialog, () => props.open], ([element, open]) => {
+// Leaving the phone layout closes the sheet, and the close event tells the parent.
+watch([dialog, () => props.open && isPhone.value], ([element, show]) => {
   if (!element) return
-  if (open && !element.open) {
+  if (show && !element.open) {
     element.showModal()
     // The first control of the content, rather than the Close button.
     body.value?.querySelector<HTMLElement>('input, select, textarea, button')?.focus()
-  } else if (!open && element.open) {
+  } else if (!show && element.open) {
     element.close()
   }
 })
@@ -30,9 +32,15 @@ function closeOnBackdrop(event: MouseEvent) {
 </script>
 
 <template>
-  <slot v-if="!isPhone" />
+  <!--
+    The content is rendered once and moved between its place and the sheet, so that it
+    keeps what was typed when the layout changes, for example when a phone is turned.
+  -->
+  <Teleport defer :to="`#${bodyId}`" :disabled="!isPhone">
+    <slot />
+  </Teleport>
+  <!-- Closed, the dialog shows nothing on any screen. -->
   <dialog
-    v-else
     ref="dialog"
     class="sheet"
     :aria-labelledby="titleId"
@@ -61,8 +69,6 @@ function closeOnBackdrop(event: MouseEvent) {
         </svg>
       </button>
     </div>
-    <div ref="body" class="sheet__body">
-      <slot />
-    </div>
+    <div :id="bodyId" ref="body" class="sheet__body" />
   </dialog>
 </template>

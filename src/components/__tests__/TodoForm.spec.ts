@@ -71,4 +71,22 @@ describe('TodoForm', () => {
       ['Work task', TodoPriorityId.Normal, 'personal'],
     ])
   })
+
+  it('forgets a category chosen on All tasks when the tab picks one', async () => {
+    const wrapper = mount(TodoForm, {
+      props: { categories, defaultCategoryId: null, chooseCategory: true },
+    })
+    await wrapper.get('#todo-category').setValue('personal')
+
+    // From All tasks to Uncategorized: the tab's category is null on both.
+    await wrapper.setProps({ chooseCategory: false })
+    await wrapper.get('#new-todo').setValue('Uncategorized task')
+    await wrapper.get('form').trigger('submit')
+    expect(wrapper.emitted('add')).toEqual([['Uncategorized task', TodoPriorityId.Normal, null]])
+
+    await wrapper.setProps({ chooseCategory: true })
+    expect(wrapper.get<HTMLSelectElement>('#todo-category').element.selectedOptions[0]?.text).toBe(
+      'Uncategorized',
+    )
+  })
 })

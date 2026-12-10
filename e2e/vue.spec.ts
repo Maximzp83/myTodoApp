@@ -200,3 +200,18 @@ test('turns transitions off when the system asks for reduced motion', async ({ p
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(addTodo).toHaveCSS('transition-duration', '1e-05s')
 })
+
+test('keeps a task draft and closes the sheet when the screen changes layout', async ({ page }) => {
+  await page.getByLabel('New Todo', { exact: true }).fill('Draft before turning')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('button', { name: 'New task', exact: true }).click()
+  const addSheet = page.getByRole('dialog', { name: 'New task' })
+  await expect(addSheet.getByLabel('New Todo', { exact: true })).toHaveValue('Draft before turning')
+
+  // A phone turned sideways is wider than the phone layout.
+  await page.setViewportSize({ width: 844, height: 390 })
+  await expect(addSheet).toBeHidden()
+  await expect(page.getByLabel('New Todo', { exact: true })).toHaveValue('Draft before turning')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(addSheet).toBeHidden()
+})

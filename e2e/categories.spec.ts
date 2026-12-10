@@ -464,3 +464,16 @@ test('supports keyboard tabs and mobile layouts in both themes', async ({ page }
     fullPage: true,
   })
 })
+
+test('adds a task to the tab it is added in, not to a category chosen on All tasks', async ({
+  page,
+}) => {
+  await createCategory(page, 'Work')
+  await page.getByRole('tab', { name: 'All tasks', exact: true }).click()
+  await page.getByLabel('Category', { exact: true }).selectOption({ label: 'Work' })
+  await page.getByRole('tab', { name: 'Uncategorized', exact: true }).click()
+  await addTodo(page, 'Added in Uncategorized')
+
+  await page.getByRole('tab', { name: 'Work', exact: true }).click()
+  await expect(page.getByRole('checkbox', { name: 'Added in Uncategorized' })).toHaveCount(0)
+})

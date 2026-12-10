@@ -20,19 +20,20 @@ const priorityId = ref<TodoPriorityId>(TodoPriorityId.Normal)
 const categoryId = ref(props.defaultCategoryId)
 const canSubmit = computed(() => title.value.trim().length > 0)
 
-watch(
-  () => props.defaultCategoryId,
-  (newCategoryId) => {
-    categoryId.value = newCategoryId
-  },
-)
+// A new tab starts from its own category, also when only chooseCategory changes:
+// All tasks and Uncategorized both have null.
+watch([() => props.defaultCategoryId, () => props.chooseCategory], () => {
+  categoryId.value = props.defaultCategoryId
+})
 
 function submitTodo() {
   if (!canSubmit.value) {
     return
   }
 
-  emit('add', title.value, priorityId.value, categoryId.value)
+  // Without the select, the task goes to the category of the tab.
+  const category = props.chooseCategory ? categoryId.value : props.defaultCategoryId
+  emit('add', title.value, priorityId.value, category)
 }
 
 watch(
