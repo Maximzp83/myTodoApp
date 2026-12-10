@@ -7,6 +7,7 @@ const props = defineProps<{
   modelValue: TodoCategoryFilter
   panelId: string
   actionsCategoryId: string | null
+  counts: ReadonlyMap<TodoCategoryFilter, number>
 }>()
 
 const emit = defineEmits<{
@@ -29,9 +30,11 @@ function navigateTabs(event: KeyboardEvent, index: number) {
   let nextIndex = index
 
   switch (event.key) {
+    case 'ArrowDown':
     case 'ArrowRight':
       nextIndex = (index + 1) % tabs.value.length
       break
+    case 'ArrowUp':
     case 'ArrowLeft':
       nextIndex = (index - 1 + tabs.value.length) % tabs.value.length
       break
@@ -61,7 +64,12 @@ function navigateTabs(event: KeyboardEvent, index: number) {
 </script>
 
 <template>
-  <div class="category-tabs" role="tablist" aria-label="Todo categories">
+  <div
+    class="category-tabs"
+    role="tablist"
+    aria-label="Todo categories"
+    aria-orientation="vertical"
+  >
     <div v-for="(tab, index) in tabs" :key="tab.id" class="category-tab-wrap" role="presentation">
       <button
         :id="tab.id"
@@ -76,7 +84,11 @@ function navigateTabs(event: KeyboardEvent, index: number) {
         @click="emit('update:modelValue', tab.categoryId)"
         @keydown="navigateTabs($event, index)"
       >
-        {{ tab.label }}
+        <span class="category-tab__label">{{ tab.label }}</span>
+        <!-- Tasks left; aria-hidden keeps the count out of the tab name. -->
+        <span v-if="counts.get(tab.categoryId)" class="category-tab__count" aria-hidden="true">
+          {{ counts.get(tab.categoryId) }}
+        </span>
       </button>
       <button
         v-if="typeof tab.categoryId === 'string'"

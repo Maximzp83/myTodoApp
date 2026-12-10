@@ -25,5 +25,15 @@ export function useActiveNoteTab(
       .sort(compareNoteOrder),
   )
 
-  return { activeTabId, tabNotes }
+  // Notes per tab, with the same fallback to General.
+  const tabCounts = computed(() => {
+    const counts = new Map<NoteTabId, number>()
+    for (const note of notes.value) {
+      const tabId = existingTabId(note.tabId)
+      counts.set(tabId, (counts.get(tabId) ?? 0) + 1)
+    }
+    return counts
+  })
+
+  return { activeTabId, tabNotes, tabCounts }
 }

@@ -7,6 +7,7 @@ const props = defineProps<{
   modelValue: NoteTabId
   panelId: string
   actionsTabId: string | null
+  counts: ReadonlyMap<NoteTabId, number>
 }>()
 
 const emit = defineEmits<{
@@ -24,9 +25,11 @@ function navigateTabs(event: KeyboardEvent, index: number) {
   let nextIndex = index
 
   switch (event.key) {
+    case 'ArrowDown':
     case 'ArrowRight':
       nextIndex = (index + 1) % items.value.length
       break
+    case 'ArrowUp':
     case 'ArrowLeft':
       nextIndex = (index - 1 + items.value.length) % items.value.length
       break
@@ -56,7 +59,7 @@ function navigateTabs(event: KeyboardEvent, index: number) {
 </script>
 
 <template>
-  <div class="category-tabs" role="tablist" aria-label="Note tabs">
+  <div class="category-tabs" role="tablist" aria-label="Note tabs" aria-orientation="vertical">
     <div
       v-for="(item, index) in items"
       :key="item.id"
@@ -76,7 +79,11 @@ function navigateTabs(event: KeyboardEvent, index: number) {
         @click="emit('update:modelValue', item.tabId)"
         @keydown="navigateTabs($event, index)"
       >
-        {{ item.label }}
+        <span class="category-tab__label">{{ item.label }}</span>
+        <!-- aria-hidden keeps the count out of the tab name. -->
+        <span v-if="counts.get(item.tabId)" class="category-tab__count" aria-hidden="true">
+          {{ counts.get(item.tabId) }}
+        </span>
       </button>
       <button
         v-if="item.tabId !== null"

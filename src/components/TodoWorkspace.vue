@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, ref, useId, watch } from 'vue'
-import AccountToolbar from '@/components/AccountToolbar.vue'
 import TodoCategoryForm from '@/components/TodoCategoryForm.vue'
 import TodoCategoryTabs from '@/components/TodoCategoryTabs.vue'
 import TodoCategoryActions from '@/components/TodoCategoryActions.vue'
@@ -13,15 +12,21 @@ import TodoSort from '@/components/TodoSort.vue'
 import TodoSummary from '@/components/TodoSummary.vue'
 import { useTodoFilters } from '@/composables/useTodoFilters'
 import { useTodoStore } from '@/stores/todo'
-import type { AccountUser } from '@/types/auth'
 import { TodoFilter, type TodoPriorityId } from '@/types/todo'
 
-defineProps<{ user: AccountUser; accountBusy: boolean; authError: string }>()
-const emit = defineEmits<{ logout: [] }>()
+defineProps<{ accountBusy: boolean; authError: string }>()
 const todoStore = useTodoStore()
 const { todos, categories } = storeToRefs(todoStore)
-const { filter, priorityId, categoryId, sort, filteredTodos, activeCount, hasCompleted } =
-  useTodoFilters(todos, categories)
+const {
+  filter,
+  priorityId,
+  categoryId,
+  sort,
+  filteredTodos,
+  activeCount,
+  hasCompleted,
+  activeCounts,
+} = useTodoFilters(todos, categories)
 const categoryPanelId = useId()
 const categoryResetVersion = ref(0)
 const todoResetVersion = ref(0)
@@ -94,16 +99,6 @@ async function removeCategory(id: string) {
 </script>
 
 <template>
-  <AccountToolbar :email="user.email" :busy="accountBusy" @logout="emit('logout')">
-    <button
-      class="button button--ghost"
-      type="button"
-      :disabled="todoStore.busy || accountBusy"
-      @click="todoStore.refresh"
-    >
-      Refresh
-    </button>
-  </AccountToolbar>
   <p
     v-if="authError || todoStore.error"
     class="account-message account-message--error"
@@ -125,22 +120,18 @@ async function removeCategory(id: string) {
     </button>
   </div>
   <fieldset
-    class="todo-workspace"
+    class="workspace"
     :disabled="todoStore.busy || !todoStore.loaded || accountBusy"
     :aria-busy="todoStore.busy"
   >
     <legend class="sr-only">Your tasks and categories</legend>
-    <div class="todo-categories">
-      <TodoCategoryForm
-        :categories="categories"
-        :reset-version="categoryResetVersion"
-        @create="createCategory"
-      />
+    <div class="sidebar">
       <TodoCategoryTabs
         v-model="categoryId"
         :categories="categories"
         :panel-id="categoryPanelId"
         :actions-category-id="actionsCategoryId"
+        :counts="activeCounts"
         @manage="manageCategory"
       />
       <TodoCategoryActions
@@ -155,8 +146,22 @@ async function removeCategory(id: string) {
         @remove="removeCategory"
         @close="closeCategoryActions"
       />
+      <TodoCategoryForm
+        :categories="categories"
+        :reset-version="categoryResetVersion"
+        @create="createCategory"
+      />
     </div>
-    <div :id="categoryPanelId" role="tabpanel" :aria-label="categoryPanelLabel" tabindex="0">
+    <div
+      :id="categoryPanelId"
+      class="workspace__content"
+      role="tabpanel"
+      :aria-label="categoryPanelLabel"
+      tabindex="0"
+    >
+      <div class="workspace__header">
+        <h2 class="workspace__title">{{ categoryPanelLabel }}</h2>
+      </div>
       <TodoForm
         :categories="categories"
         :default-category-id="categoryId ?? null"

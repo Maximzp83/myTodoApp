@@ -1,4 +1,5 @@
 import { test, expect, login } from './fixtures/cloud.js'
+import { openAccountMenu, refresh, signOut } from './fixtures/account.js'
 
 test('registers, requests email confirmation, signs in, and signs out', async ({
   page,
@@ -19,7 +20,7 @@ test('registers, requests email confirmation, signs in, and signs out', async ({
   await page.getByLabel('New Todo').fill('Private task')
   await page.getByRole('button', { name: 'Add Todo' }).click()
   await expect(page.getByRole('checkbox', { name: 'Private task' })).toBeVisible()
-  await page.getByRole('button', { name: 'Sign out' }).click()
+  await signOut(page)
   await expect(page.getByLabel('Email', { exact: true })).toBeVisible()
   await expect(page.getByRole('checkbox', { name: 'Private task' })).toHaveCount(0)
   await page.reload()
@@ -63,7 +64,7 @@ test('shares data between separate browsers and isolates another account', async
     await expect(
       secondPage.getByRole('checkbox', { name: 'Task from second computer' }),
     ).toBeVisible()
-    await page.getByRole('button', { name: 'Refresh', exact: true }).click()
+    await refresh(page)
     await expect(page.getByRole('checkbox', { name: 'Task from second computer' })).toBeVisible()
 
     cloud.users.push({
@@ -72,13 +73,13 @@ test('shares data between separate browsers and isolates another account', async
       password: 'password123',
       confirmed: true,
     })
-    await secondPage.getByRole('button', { name: 'Sign out', exact: true }).click()
+    await signOut(secondPage)
     await login(secondPage, 'other@example.com')
     await expect(secondPage.getByRole('checkbox')).toHaveCount(0)
     await secondPage.getByLabel('New Todo').fill('Other account task')
     await secondPage.getByRole('button', { name: 'Add Todo' }).click()
     await expect(secondPage.getByRole('checkbox', { name: 'Other account task' })).toBeVisible()
-    await page.getByRole('button', { name: 'Refresh', exact: true }).click()
+    await refresh(page)
     await expect(page.getByRole('checkbox', { name: 'Other account task' })).toHaveCount(0)
   } finally {
     await secondContext.close()
@@ -124,10 +125,12 @@ test('toggles immediately without locking the workspace and rolls back failed to
     await expect(first).toBeDisabled()
     await expect(second).toBeEnabled()
     await expect(page.getByLabel('New Todo')).toBeEnabled()
-    await expect(page.getByLabel('New category', { exact: true })).toBeEnabled()
+    await expect(page.getByRole('button', { name: 'New category', exact: true })).toBeEnabled()
     await expect(page.getByLabel('Category for First task')).toBeEnabled()
     await expect(page.getByRole('button', { name: 'Delete First task', exact: true })).toBeEnabled()
+    await openAccountMenu(page)
     await expect(page.getByRole('button', { name: 'Refresh', exact: true })).toBeEnabled()
+    await page.keyboard.press('Escape')
     await second.click()
     await expect(second).toBeChecked()
     await expect(second).toBeEnabled()

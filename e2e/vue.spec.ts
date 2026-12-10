@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { test, expect, login } from './fixtures/cloud.js'
+import { refresh } from './fixtures/account.js'
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/tasks')
@@ -93,7 +94,7 @@ test('sorts tasks by creation date, oldest first by default @mock-only', async (
       category_id: null,
       note: null,
     })
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click()
+  await refresh(page)
 
   const items = page.getByRole('list', { name: 'Todo list' }).getByRole('listitem')
   await expect(items).toHaveCount(3)

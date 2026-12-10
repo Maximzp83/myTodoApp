@@ -10,6 +10,7 @@ const props = {
   modelValue: undefined,
   panelId: 'tasks-panel',
   actionsCategoryId: null,
+  counts: new Map<string | null | undefined, number>(),
 }
 
 describe('TodoCategoryTabs', () => {

@@ -1,7 +1,9 @@
 import type { Page } from '@playwright/test'
 import { test, expect, login } from './fixtures/cloud.js'
+import { refresh } from './fixtures/account.js'
 
 async function createCategory(page: Page, name: string) {
+  await page.getByRole('button', { name: 'New category', exact: true }).click()
   await page.getByLabel('New category', { exact: true }).fill(name)
   await page.getByRole('button', { name: 'Create category', exact: true }).click()
   await expect(page.getByRole('tab', { name, exact: true })).toHaveAttribute(
@@ -65,6 +67,7 @@ test('creates category tabs, assigns and moves tasks, and persists them', async 
   await page.getByRole('tab', { name: 'Uncategorized', exact: true }).click()
   await expect(page.getByRole('checkbox', { name: 'Work task', exact: true })).toBeVisible()
 
+  await page.getByRole('button', { name: 'New category', exact: true }).click()
   await page.getByLabel('New category').fill('  wOrK  ')
   await expect(page.getByRole('status')).toHaveText('A category with this name already exists.')
   await expect(page.getByRole('button', { name: 'Create category' })).toBeDisabled()
@@ -262,7 +265,7 @@ test('refreshes renamed or removed categories from another browser', async ({
       'aria-selected',
       'true',
     )
-    await page.getByRole('button', { name: 'Refresh', exact: true }).click()
+    await refresh(page)
     await expect(page.getByRole('tab', { name: 'Projects', exact: true })).toHaveAttribute(
       'aria-selected',
       'true',
@@ -271,7 +274,7 @@ test('refreshes renamed or removed categories from another browser', async ({
     await secondPage.getByRole('button', { name: 'Delete category', exact: true }).click()
     await secondPage.getByRole('button', { name: 'Confirm delete category', exact: true }).click()
     await expect(secondPage.getByRole('tab', { name: 'Projects', exact: true })).toHaveCount(0)
-    await page.getByRole('button', { name: 'Refresh', exact: true }).click()
+    await refresh(page)
     await expect(page.getByRole('tab', { name: 'Uncategorized', exact: true })).toHaveAttribute(
       'aria-selected',
       'true',

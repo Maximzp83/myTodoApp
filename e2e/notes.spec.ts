@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { test, expect, login } from './fixtures/cloud.js'
+import { refresh } from './fixtures/account.js'
 
 async function openNotes(page: Page) {
   await page.getByRole('link', { name: 'Notes', exact: true }).click()
@@ -8,6 +9,7 @@ async function openNotes(page: Page) {
 }
 
 async function createTab(page: Page, name: string) {
+  await page.getByRole('button', { name: 'New tab', exact: true }).click()
   await page.getByLabel('New tab', { exact: true }).fill(name)
   await page.getByRole('button', { name: 'Create tab', exact: true }).click()
   await expect(page.getByRole('tab', { name, exact: true })).toHaveAttribute(
@@ -94,7 +96,7 @@ test('adds, edits, and deletes a task note in a dialog', async ({ page, stored }
 test('keeps existing notes in General and isolates notes by tab', async ({ page, stored }) => {
   await stored.addNoteWithoutTab('Written before tabs existed')
   await openNotes(page)
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click()
+  await refresh(page)
 
   await expect(page.getByRole('tab', { name: 'General', exact: true })).toHaveAttribute(
     'aria-selected',

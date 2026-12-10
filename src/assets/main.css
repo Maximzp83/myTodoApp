@@ -7,9 +7,6 @@
 
   /* Surfaces */
   --color-bg: #f8fafc;
-  --color-glow-primary: rgb(199 210 254 / 70%);
-  --color-glow-secondary: rgb(167 243 208 / 55%);
-  --color-surface: rgb(255 255 255 / 92%);
   --color-surface-raised: #fff;
   --color-surface-muted: #f8fafc;
   --color-surface-hover: #f1f5f9;
@@ -65,13 +62,11 @@
   --space-8: 2rem;
   --space-10: 2.5rem;
   --space-12: 3rem;
-  --space-20: 5rem;
 
   /* Radii */
   --radius-sm: 0.5rem;
   --radius-md: 0.75rem;
   --radius-lg: 1.25rem;
-  --radius-xl: 1.5rem;
   --radius-full: 999px;
 
   /* Type */
@@ -82,13 +77,16 @@
   --text-md: 0.875rem;
   --text-lg: 1.125rem;
   --text-xl: 1.375rem;
-  --text-display: clamp(2rem, 6vw, 3.25rem);
   --weight-semibold: 600;
   --weight-bold: 700;
   --weight-heavy: 800;
 
+  /* Layout */
+  --layout-width: 72rem;
+  --sidebar-width: 15rem;
+  --topbar-height: 3.5rem;
+
   /* Shadows */
-  --shadow-card: 0 1.5rem 4rem rgb(30 41 59 / 12%);
   --shadow-raised: 0 0.75rem 1.5rem rgb(15 23 42 / 14%);
   --shadow-focus: 0 0 0 0.2rem var(--color-focus-ring);
 
@@ -97,15 +95,14 @@
   font-family: var(--font-sans);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+  /* Elements scrolled into view stay clear of the sticky top bar. */
+  scroll-padding-top: var(--topbar-height);
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
 
   --color-bg: #111827;
-  --color-glow-primary: rgb(49 46 129 / 48%);
-  --color-glow-secondary: rgb(6 78 59 / 42%);
-  --color-surface: rgb(30 41 59 / 94%);
   --color-surface-raised: #1e293b;
   --color-surface-muted: #1e293b;
   --color-surface-hover: #334155;
@@ -146,7 +143,6 @@
   --color-priority-urgent: #fff;
   --color-priority-urgent-bg: #be123c;
 
-  --shadow-card: 0 1.5rem 4rem rgb(0 0 0 / 28%);
   --shadow-raised: 0 0.75rem 1.5rem rgb(0 0 0 / 40%);
 }
 
@@ -241,6 +237,15 @@ button:disabled {
   font-size: var(--text-sm);
 }
 
+/* A square ghost button that holds only an icon, in a neutral color. */
+.button--icon {
+  --button-fg: var(--color-text-muted);
+  --button-fg-hover: var(--color-text);
+  --button-bg-hover: var(--color-surface-hover);
+
+  padding: var(--space-2);
+}
+
 .button:focus-visible,
 .category-tab:focus-visible,
 .category-tab__manage:focus-visible,
@@ -248,59 +253,209 @@ button:disabled {
 .app-nav__link:focus-visible,
 .todo-item__note:focus-visible,
 .note-list__item:focus-visible,
-.notes-panel:focus-visible {
+.workspace__content:focus-visible,
+.account-menu__button:focus-visible,
+.account-menu__item:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
-.app-shell {
+/* App layout: a top bar, then the sidebar and the content. */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-raised);
+}
+
+.topbar__inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  max-width: var(--layout-width);
+  height: var(--topbar-height);
+  margin: 0 auto;
+  padding: 0 var(--space-6);
+}
+
+.topbar__brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-accent);
+}
+
+.topbar__title {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-heavy);
+  letter-spacing: -0.02em;
+}
+
+.topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.app-nav {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.app-nav__link {
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  text-decoration: none;
+}
+
+.app-nav__link:hover {
+  color: var(--color-text);
+  background: var(--color-surface-hover);
+}
+
+.app-nav__link[aria-current='page'] {
+  color: var(--color-accent-soft-text);
+  background: var(--color-accent-soft);
+}
+
+.account-menu {
+  position: relative;
+}
+
+.account-menu__button {
   display: grid;
-  min-height: 100vh;
-  place-items: start center;
-  padding: var(--space-20) var(--space-5);
-  background:
-    radial-gradient(circle at 15% 0%, var(--color-glow-primary), transparent 35rem),
-    radial-gradient(circle at 90% 95%, var(--color-glow-secondary), transparent 32rem),
-    var(--color-bg);
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 0;
+  border-radius: var(--radius-full);
+  padding: 0;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  font-weight: var(--weight-bold);
 }
 
-.todo-card {
-  width: min(100%, 70rem);
-  overflow: hidden;
-  border: 1px solid var(--color-border-card);
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
+.account-menu__button:hover {
+  background: var(--color-accent-hover);
 }
 
-.todo-header {
-  padding: var(--space-10) var(--space-10) var(--space-6);
+.account-menu__panel {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: 1;
+  display: grid;
+  width: max-content;
+  min-width: 14rem;
+  max-width: 20rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-1);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-raised);
 }
 
-.todo-header__top {
+.account-menu__panel:focus {
+  outline: none;
+}
+
+.account-menu__email {
+  margin: 0 0 var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+
+.account-menu__item {
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text);
+  background: transparent;
+  text-align: left;
+}
+
+.account-menu__item:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+.account-menu__item:disabled {
+  opacity: 0.45;
+}
+
+.app-main {
+  max-width: var(--layout-width);
+  margin: 0 auto;
+  padding: var(--space-6);
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-6);
+}
+
+.sidebar {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-3);
+}
+
+.sidebar__add {
+  justify-content: flex-start;
+}
+
+.workspace__content {
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+}
+
+.workspace__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
+  padding: var(--space-5) var(--space-6);
 }
 
-h1 {
+.workspace__title {
+  min-width: 0;
   margin: 0;
+  overflow-wrap: anywhere;
   color: var(--color-text-strong);
-  font-size: var(--text-display);
-  letter-spacing: -0.045em;
-  line-height: 1;
+  font-size: var(--text-xl);
+  letter-spacing: -0.01em;
 }
 
-.todo-header__intro {
-  margin: var(--space-4) 0 0;
-  color: var(--color-text-muted);
+/*
+ * Clips a dragged note at the edge, so that it does not make the page longer while the
+ * page scrolls under it. The top padding leaves room for the drop line above the first note.
+ */
+.workspace__body {
+  overflow: clip;
+  padding: var(--space-2) var(--space-6) var(--space-6);
 }
 
 .auth-panel {
-  max-width: 32rem;
-  margin: 0 auto;
-  padding: 0 var(--space-10) var(--space-10);
+  max-width: 30rem;
+  margin: var(--space-10) auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-8);
+  background: var(--color-surface-raised);
 }
 
 .auth-panel h2 {
@@ -321,7 +476,7 @@ h1 {
 }
 
 .auth-form__fields,
-.todo-workspace {
+.workspace {
   min-width: 0;
   border: 0;
   padding: 0;
@@ -359,37 +514,15 @@ h1 {
   cursor: default;
 }
 
-.account-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: 0 var(--space-10) var(--space-6);
-}
-
-.account-toolbar__email {
-  min-width: 0;
-  margin: 0;
-  color: var(--color-text-muted);
-  overflow-wrap: anywhere;
-}
-
-.account-toolbar__actions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-4);
-}
-
 .account-message {
-  margin: 0;
-  padding: var(--space-3) var(--space-10) var(--space-5);
+  margin: 0 0 var(--space-4);
   color: var(--color-text-muted);
   overflow-wrap: anywhere;
 }
 
 .auth-panel .account-message {
-  padding: var(--space-4) 0 0;
+  margin: 0;
+  padding-top: var(--space-4);
 }
 
 .account-message--error {
@@ -397,10 +530,15 @@ h1 {
 }
 
 .browser-import {
-  padding: 0 var(--space-10) var(--space-6);
+  margin-bottom: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  background: var(--color-surface-raised);
 }
 
 .browser-import p {
+  margin: 0 0 var(--space-3);
   color: var(--color-text-muted);
 }
 
@@ -408,7 +546,7 @@ h1 {
   display: flex;
   align-items: flex-end;
   gap: var(--space-3);
-  padding: 0 var(--space-10) var(--space-8);
+  padding: 0 var(--space-6) var(--space-6);
 }
 
 .todo-form__input,
@@ -461,13 +599,9 @@ h1 {
   padding: var(--space-2) var(--space-8) var(--space-2) var(--space-3);
 }
 
-.todo-categories {
-  padding: 0 var(--space-10) var(--space-6);
-}
-
-.category-form {
-  max-width: 30rem;
-  margin-bottom: var(--space-6);
+.sidebar .todo-form__input {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
 }
 
 .category-form__label {
@@ -480,7 +614,9 @@ h1 {
 
 .category-form__controls {
   display: flex;
-  gap: var(--space-3);
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 .category-form__error {
@@ -490,15 +626,13 @@ h1 {
 }
 
 .category-tabs {
-  display: flex;
-  gap: var(--space-2);
-  overflow-x: auto;
-  padding: var(--space-1);
+  display: grid;
+  gap: var(--space-1);
 }
 
 .category-tab-wrap {
   position: relative;
-  flex: none;
+  min-width: 0;
 }
 
 .category-tab__manage {
@@ -540,19 +674,21 @@ h1 {
 }
 
 .category-actions {
-  max-width: 30rem;
-  margin-top: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  background: var(--color-surface-raised);
 }
 
 .category-actions__buttons {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 
 .category-actions form .category-actions__buttons {
-  margin-top: var(--space-3);
+  margin-top: var(--space-2);
 }
 
 .category-actions__confirmation p {
@@ -560,33 +696,48 @@ h1 {
   overflow-wrap: anywhere;
 }
 
+/* The end padding keeps room for the manage button, so the counts line up. */
 .category-tab {
-  flex: none;
-  max-width: 16rem;
-  overflow: hidden;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: var(--space-2);
   border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) 2.5rem var(--space-2) var(--space-3);
   color: var(--color-text-muted);
-  background: var(--color-surface-hover);
+  background: transparent;
   font-weight: var(--weight-bold);
+  text-align: left;
+}
+
+.category-tab__label {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.category-tab--editable {
-  padding-inline-end: 2.8rem;
+.category-tab__count {
+  flex: none;
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
 }
 
 .category-tab:hover {
-  color: var(--color-accent-soft-text);
-  background: var(--color-accent-subtle);
+  color: var(--color-text);
+  background: var(--color-surface-hover);
 }
 
 .category-tab[aria-selected='true'] {
-  border-color: var(--color-accent-muted);
   color: var(--color-accent-soft-text);
   background: var(--color-accent-soft);
+}
+
+.category-tab[aria-selected='true'] .category-tab__count {
+  color: inherit;
 }
 
 .todo-controls {
@@ -595,7 +746,7 @@ h1 {
   justify-content: space-between;
   gap: var(--space-4);
   border-block: 1px solid var(--color-border);
-  padding: var(--space-4) var(--space-10);
+  padding: var(--space-4) var(--space-6);
   background: var(--color-surface-muted);
 }
 
@@ -656,7 +807,7 @@ h1 {
   gap: var(--space-4);
   min-height: 4.25rem;
   border-bottom: 1px solid var(--color-border-subtle);
-  padding: var(--space-3) var(--space-10);
+  padding: var(--space-3) var(--space-6);
 }
 
 .todo-item:last-child {
@@ -742,33 +893,9 @@ h1 {
 
 .empty-state {
   margin: 0;
-  padding: var(--space-12) var(--space-10);
+  padding: var(--space-12) var(--space-6);
   color: var(--color-text-muted);
   text-align: center;
-}
-
-.app-nav {
-  display: flex;
-  gap: var(--space-2);
-  padding: 0 var(--space-10) var(--space-6);
-}
-
-.app-nav__link {
-  border-radius: var(--radius-full);
-  padding: var(--space-2) var(--space-4);
-  color: var(--color-text-muted);
-  font-weight: var(--weight-bold);
-  text-decoration: none;
-}
-
-.app-nav__link:hover {
-  color: var(--color-accent-soft-text);
-  background: var(--color-accent-subtle);
-}
-
-.app-nav__link[aria-current='page'] {
-  color: var(--color-on-accent);
-  background: var(--color-accent);
 }
 
 .todo-item__note {
@@ -866,16 +993,6 @@ h1 {
 
 .note-dialog__actions .button--danger {
   margin-right: auto;
-}
-
-.notes-panel {
-  display: grid;
-  gap: var(--space-4);
-  padding: 0 var(--space-10) var(--space-10);
-}
-
-.notes-panel__new {
-  justify-self: start;
 }
 
 .note-list {
@@ -1023,55 +1140,86 @@ h1 {
 }
 
 @media (max-width: 640px) {
-  .app-shell {
-    padding: var(--space-6) var(--space-3);
+  .topbar__inner {
+    gap: var(--space-3);
+    padding: 0 var(--space-3);
   }
 
-  .todo-header {
-    padding: var(--space-8) var(--space-5) var(--space-5);
+  /* The logo stays; the name would not fit next to the sections and actions. */
+  .topbar__title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
   }
 
-  .todo-header__top {
-    align-items: flex-start;
+  .app-nav__link {
+    padding: var(--space-2);
+  }
+
+  .app-main {
+    padding: var(--space-4) var(--space-3);
+  }
+
+  .auth-panel {
+    margin: var(--space-4) auto;
+    padding: var(--space-6) var(--space-5);
+  }
+
+  /* Until the phone layout: the sidebar sits above the content, its tabs in a row. */
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .category-tabs {
+    display: flex;
+    overflow-x: auto;
+    margin: calc(var(--space-1) * -1);
+    padding: var(--space-1);
+  }
+
+  .category-tab-wrap {
+    flex: none;
+  }
+
+  .category-tab {
+    width: auto;
+    max-width: 16rem;
+    border-color: var(--color-border);
+    padding-inline-end: var(--space-3);
+  }
+
+  .category-tab--editable {
+    padding-inline-end: 2.5rem;
+  }
+
+  .sidebar__add {
+    justify-self: start;
+  }
+
+  .workspace__header {
+    padding: var(--space-4);
+  }
+
+  .workspace__body {
+    padding: var(--space-2) var(--space-4) var(--space-4);
   }
 
   .todo-form {
     align-items: stretch;
     flex-direction: column;
-    padding: 0 var(--space-5) var(--space-6);
-  }
-
-  .todo-categories {
-    padding-inline: var(--space-5);
-  }
-
-  .auth-panel {
-    padding-inline: var(--space-5);
-  }
-
-  .account-toolbar {
-    align-items: flex-start;
-    flex-direction: column;
-    padding-inline: var(--space-5);
-  }
-
-  .account-message,
-  .browser-import,
-  .app-nav {
-    padding-inline: var(--space-5);
-  }
-
-  .notes-panel {
-    padding: 0 var(--space-5) var(--space-6);
+    padding: 0 var(--space-4) var(--space-4);
   }
 
   .note-list__item {
     flex-direction: column;
     gap: var(--space-1);
-  }
-
-  .category-form__controls {
-    flex-direction: column;
   }
 
   .todo-form__category .todo-form__select {
@@ -1092,7 +1240,7 @@ h1 {
   .todo-controls {
     align-items: stretch;
     flex-direction: column;
-    padding: var(--space-4) var(--space-5);
+    padding: var(--space-4);
   }
 
   .todo-summary {
@@ -1101,6 +1249,6 @@ h1 {
 
   .todo-item {
     gap: var(--space-3);
-    padding-inline: var(--space-5);
+    padding-inline: var(--space-4);
   }
 }

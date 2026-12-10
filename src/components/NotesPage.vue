@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
-import AccountToolbar from '@/components/AccountToolbar.vue'
 import NoteDialog from '@/components/NoteDialog.vue'
 import NoteList from '@/components/NoteList.vue'
 import NoteTabActions from '@/components/NoteTabActions.vue'
@@ -10,14 +9,12 @@ import NoteTabs from '@/components/NoteTabs.vue'
 import { useActiveNoteTab } from '@/composables/useActiveNoteTab'
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges'
 import { useNotesStore } from '@/stores/notes'
-import type { AccountUser } from '@/types/auth'
 import { DEFAULT_NOTE_TAB_NAME, type NoteDraft } from '@/types/note'
 
-defineProps<{ user: AccountUser; accountBusy: boolean; authError: string }>()
-const emit = defineEmits<{ logout: [] }>()
+defineProps<{ accountBusy: boolean; authError: string }>()
 const notesStore = useNotesStore()
 const { tabs, notes } = storeToRefs(notesStore)
-const { activeTabId, tabNotes } = useActiveNoteTab(tabs, notes)
+const { activeTabId, tabNotes, tabCounts } = useActiveNoteTab(tabs, notes)
 const panelId = useId()
 const noteIdPrefix = useId()
 const newNoteButton = useTemplateRef('newNoteButton')
@@ -25,6 +22,7 @@ const actionsTabId = ref<string | null>(null)
 const tabFormResetVersion = ref(0)
 const tabActionResetVersion = ref(0)
 const activeTab = computed(() => tabs.value.find((tab) => tab.id === activeTabId.value))
+const activeTabName = computed(() => activeTab.value?.name ?? DEFAULT_NOTE_TAB_NAME)
 
 // The open dialog: a note id to edit it, or null to create a note in the active tab.
 const dialogNoteId = ref<string | null | undefined>(undefined)
@@ -115,16 +113,6 @@ async function removeNote() {
 </script>
 
 <template>
-  <AccountToolbar :email="user.email" :busy="accountBusy" @logout="emit('logout')">
-    <button
-      class="button button--ghost"
-      type="button"
-      :disabled="notesStore.loading || accountBusy"
-      @click="notesStore.refresh"
-    >
-      Refresh
-    </button>
-  </AccountToolbar>
   <p
     v-if="authError || notesStore.error"
     class="account-message account-message--error"
@@ -133,18 +121,18 @@ async function removeNote() {
     {{ authError || notesStore.error }}
   </p>
   <fieldset
-    class="todo-workspace"
+    class="workspace"
     :disabled="!notesStore.loaded || notesStore.loading || accountBusy"
     :aria-busy="notesStore.loading || notesStore.tabSaving"
   >
     <legend class="sr-only">Your notes and tabs</legend>
-    <div class="todo-categories">
-      <NoteTabForm :tabs="tabs" :reset-version="tabFormResetVersion" @create="createTab" />
+    <div class="sidebar">
       <NoteTabs
         v-model="activeTabId"
         :tabs="tabs"
         :panel-id="panelId"
         :actions-tab-id="actionsTabId"
+        :counts="tabCounts"
         @manage="manageTab"
       />
       <NoteTabActions
@@ -159,28 +147,34 @@ async function removeNote() {
         @remove="removeTab"
         @close="closeTabActions"
       />
+      <NoteTabForm :tabs="tabs" :reset-version="tabFormResetVersion" @create="createTab" />
     </div>
     <div
       :id="panelId"
-      class="notes-panel"
+      class="workspace__content"
       role="tabpanel"
-      :aria-label="activeTab?.name ?? DEFAULT_NOTE_TAB_NAME"
+      :aria-label="activeTabName"
       tabindex="0"
     >
-      <button
-        ref="newNoteButton"
-        class="button button--primary notes-panel__new"
-        type="button"
-        @click="dialogNoteId = null"
-      >
-        New note
-      </button>
-      <NoteList
-        :notes="tabNotes"
-        :id-prefix="noteIdPrefix"
-        @open="dialogNoteId = $event"
-        @reorder="notesStore.reorderNote"
-      />
+      <div class="workspace__header">
+        <h2 class="workspace__title">{{ activeTabName }}</h2>
+        <button
+          ref="newNoteButton"
+          class="button button--primary"
+          type="button"
+          @click="dialogNoteId = null"
+        >
+          New note
+        </button>
+      </div>
+      <div class="workspace__body">
+        <NoteList
+          :notes="tabNotes"
+          :id-prefix="noteIdPrefix"
+          @open="dialogNoteId = $event"
+          @reorder="notesStore.reorderNote"
+        />
+      </div>
     </div>
   </fieldset>
   <NoteDialog

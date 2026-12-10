@@ -172,4 +172,14 @@ describe('useTodoFilters', () => {
     expect(filter.value).toBe(TodoFilter.Completed)
     expect(priorityId.value).toBe(TodoPriorityId.High)
   })
+
+  it('counts the tasks left in every category tab', () => {
+    const uncategorized: Todo = { ...todos[0]!, id: 'uncategorized-todo', categoryId: null }
+    const { activeCounts, filter } = useTodoFilters(ref([...todos, uncategorized]))
+    filter.value = TodoFilter.Completed
+
+    expect(activeCounts.value.get(undefined)).toBe(2)
+    expect(activeCounts.value.get('work')).toBe(1)
+    expect(activeCounts.value.get(null)).toBe(1)
+  })
 })

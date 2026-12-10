@@ -1,6 +1,6 @@
 # Redesign plan
 
-Status: step 1 done; steps 2–6 not started. Written 2026-12-10 from a review of the
+Status: steps 1–2 done; steps 3–6 not started. Written 2026-12-10 from a review of the
 running app (mocked backend, light and dark theme, 1440 px desktop and 390 px phone).
 
 The goal is to make Notivo look and work like an everyday tool rather than a landing

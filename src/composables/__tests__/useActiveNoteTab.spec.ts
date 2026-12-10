@@ -45,4 +45,20 @@ describe('useActiveNoteTab', () => {
     expect(activeTabId.value).toBeNull()
     expect(tabNotes.value.map((item) => item.id)).toEqual(['idea', 'orphan'])
   })
+
+  it('counts the notes of each tab, with notes of missing tabs in General', () => {
+    const tabs = ref<NoteTab[]>([
+      { id: 'ideas', name: 'Ideas' },
+      { id: 'empty', name: 'Empty' },
+    ])
+    const notes = ref([
+      note('idea', 'ideas', '2026-10-03T10:00:00.000Z'),
+      note('general', null, '2026-10-02T10:00:00.000Z'),
+      note('orphan', 'deleted-elsewhere', '2026-10-01T10:00:00.000Z'),
+    ])
+    const { tabCounts } = useActiveNoteTab(tabs, notes)
+    expect(tabCounts.value.get(null)).toBe(2)
+    expect(tabCounts.value.get('ideas')).toBe(1)
+    expect(tabCounts.value.get('empty')).toBeUndefined()
+  })
 })

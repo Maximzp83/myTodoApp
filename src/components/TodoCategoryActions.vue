@@ -62,7 +62,7 @@ watch(() => props.resetVersion, cancel)
     <div v-if="mode === 'view'" class="category-actions__buttons">
       <button
         ref="editButton"
-        class="button button--secondary"
+        class="button button--secondary button--small"
         type="button"
         :disabled="busy"
         @click="startEdit"
@@ -71,7 +71,7 @@ watch(() => props.resetVersion, cancel)
       </button>
       <button
         ref="deleteButton"
-        class="button button--danger"
+        class="button button--danger button--small"
         type="button"
         :disabled="busy"
         @click="startDelete"
@@ -100,13 +100,18 @@ watch(() => props.resetVersion, cancel)
       <p v-if="error" :id="`${id}-error`" class="category-form__error" role="status">{{ error }}</p>
       <div class="category-actions__buttons">
         <button
-          class="button button--secondary"
+          class="button button--primary button--small"
           type="submit"
           :disabled="busy || !canSubmit || !hasChanged"
         >
           Save category
         </button>
-        <button class="button button--ghost" type="button" :disabled="busy" @click="cancel">
+        <button
+          class="button button--ghost button--small"
+          type="button"
+          :disabled="busy"
+          @click="cancel"
+        >
           Cancel
         </button>
       </div>
@@ -119,7 +124,7 @@ watch(() => props.resetVersion, cancel)
       <p>Delete “{{ category.name }}”? Its tasks will be kept in Uncategorized.</p>
       <div class="category-actions__buttons">
         <button
-          class="button button--danger"
+          class="button button--danger button--small"
           type="button"
           :disabled="busy"
           @click="emit('remove', category.id)"
@@ -128,7 +133,7 @@ watch(() => props.resetVersion, cancel)
         </button>
         <button
           ref="cancelButton"
-          class="button button--ghost"
+          class="button button--ghost button--small"
           type="button"
           :disabled="busy"
           @click="cancel"

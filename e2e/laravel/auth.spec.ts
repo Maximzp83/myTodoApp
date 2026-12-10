@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openAccountMenu, signOut } from '../fixtures/account.js'
 import { confirmationPath, newEmail, passwordResetPath } from './mail.js'
 
 const password = 'password123'
@@ -20,8 +21,9 @@ async function signIn(page: Page, email: string) {
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click()
 }
 
-function signedInAs(page: Page, email: string) {
-  return expect(page.getByText(email, { exact: true })).toBeVisible()
+async function signedInAs(page: Page, email: string) {
+  await openAccountMenu(page)
+  await expect(page.getByText(email, { exact: true })).toBeVisible()
 }
 
 function signedOut(page: Page) {
@@ -38,7 +40,7 @@ test('registers, confirms the email from the link, and stays signed in', async (
   await expect(page).toHaveURL('/')
   await page.reload()
   await signedInAs(page, email)
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await signOut(page)
   await signedOut(page)
   await page.reload()
   await signedOut(page)
@@ -73,7 +75,7 @@ test('explains a confirmation link that is broken or already used', async ({ pag
 
   await page.goto(path)
   await signedInAs(page, email)
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await signOut(page)
   await page.goto(path)
   await expect(page.getByRole('status')).toHaveText(
     'Your email is already confirmed. Please sign in.',
@@ -85,7 +87,7 @@ test('rejects a wrong password', async ({ page }) => {
   const email = newEmail()
   await register(page, email)
   await page.goto(await confirmationPath(email))
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await signOut(page)
 
   await page.getByLabel('Email', { exact: true }).fill(email)
   await page.getByLabel('Password', { exact: true }).fill('wrong-password')
@@ -104,12 +106,12 @@ test('signs in and out in every open tab at once', async ({ page, context }) => 
   await otherTab.goto('/')
   await signedInAs(otherTab, email)
 
-  await otherTab.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await signOut(otherTab)
 
   await signedOut(otherTab)
   await signedOut(page)
   await signIn(otherTab, email)
-  await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Account', exact: true })).toBeVisible()
 })
 
 test('sets a new password from an emailed link that works once', async ({ page }) => {
@@ -117,7 +119,7 @@ test('sets a new password from an emailed link that works once', async ({ page }
   await register(page, email)
   await page.goto(await confirmationPath(email))
   await signedInAs(page, email)
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await signOut(page)
   await signedOut(page)
 
   await page.getByRole('button', { name: 'Forgot your password?' }).click()
@@ -136,7 +138,7 @@ test('sets a new password from an emailed link that works once', async ({ page }
   await page.getByRole('button', { name: 'Save password' }).click()
   await signedInAs(page, email)
 
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await signOut(page)
   await signIn(page, email)
   await expect(page.getByRole('alert')).toHaveText('These credentials do not match our records.')
   await page.getByLabel('Password', { exact: true }).fill('new-password-1')

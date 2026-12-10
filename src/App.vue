@@ -1,40 +1,98 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
+import AccountMenu from '@/components/AccountMenu.vue'
 import AuthPanel from '@/components/AuthPanel.vue'
 import PasswordResetPanel from '@/components/PasswordResetPanel.vue'
 import { useTheme } from '@/composables/useTheme'
 import { useAccountNotes } from '@/composables/useAccountNotes'
 import { useAccountTodos } from '@/composables/useAccountTodos'
+import { useSectionRefresh } from '@/composables/useSectionRefresh'
 import { useAuthStore } from '@/stores/auth'
 
 const authStore = useAuthStore()
 const { user } = storeToRefs(authStore)
 const { theme, toggleTheme } = useTheme()
+const { refreshing, refresh } = useSectionRefresh()
 useAccountTodos(user)
 useAccountNotes(user)
 onMounted(() => {
   void authStore.initialize()
 })
+// The account's sections are shown once the session is restored, outside a password reset.
+const workspaceUser = computed(() =>
+  authStore.initialized && !authStore.passwordReset ? user.value : null,
+)
+const themeLabel = computed(() =>
+  theme.value === 'light' ? 'Enable dark theme' : 'Enable light theme',
+)
 </script>
 
 <template>
-  <main class="app-shell">
-    <section class="todo-card" aria-labelledby="todo-heading">
-      <header class="todo-header">
-        <div class="todo-header__top">
-          <h1 id="todo-heading">Notivo</h1>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar__inner">
+        <div class="topbar__brand">
+          <svg class="topbar__logo" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <rect
+              x="5"
+              y="5"
+              width="14"
+              height="14"
+              rx="3.5"
+              fill="currentColor"
+              transform="rotate(45 12 12)"
+            />
+          </svg>
+          <h1 class="topbar__title">Notivo</h1>
+        </div>
+        <nav v-if="workspaceUser" class="app-nav" aria-label="Sections">
+          <RouterLink class="app-nav__link" to="/">Notes</RouterLink>
+          <RouterLink class="app-nav__link" to="/tasks">Tasks</RouterLink>
+        </nav>
+        <div class="topbar__actions">
           <button
-            class="button button--secondary button--small"
+            class="button button--ghost button--icon"
             type="button"
-            :aria-label="theme === 'light' ? 'Enable dark theme' : 'Enable light theme'"
+            :aria-label="themeLabel"
+            :title="themeLabel"
             @click="toggleTheme"
           >
-            {{ theme === 'light' ? 'Dark theme' : 'Light theme' }}
+            <svg
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                v-if="theme === 'light'"
+                d="M20.5 14.1A8.5 8.5 0 1 1 9.9 3.5a6.6 6.6 0 0 0 10.6 10.6Z"
+              />
+              <template v-else>
+                <circle cx="12" cy="12" r="4" />
+                <path
+                  d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"
+                />
+              </template>
+            </svg>
           </button>
+          <AccountMenu
+            v-if="workspaceUser"
+            :email="workspaceUser.email"
+            :busy="authStore.busy"
+            :refresh-disabled="refreshing || authStore.busy"
+            @refresh="refresh"
+            @logout="authStore.logout"
+          />
         </div>
-        <p class="todo-header__intro">A simple place to capture tasks and keep moving.</p>
-      </header>
+      </div>
+    </header>
+    <main class="app-main">
       <p v-if="!authStore.initialized" class="account-message" role="status">
         Restoring your session…
       </p>
@@ -46,22 +104,14 @@ onMounted(() => {
         @submit="authStore.resetPassword"
         @dismiss="authStore.dismissPasswordReset"
       />
-      <template v-else-if="user">
-        <nav class="app-nav" aria-label="Sections">
-          <RouterLink class="app-nav__link" to="/">Notes</RouterLink>
-          <RouterLink class="app-nav__link" to="/tasks">Tasks</RouterLink>
-        </nav>
-        <RouterView v-slot="{ Component }">
-          <component
-            :is="Component"
-            :key="user.id"
-            :user="user"
-            :account-busy="authStore.busy"
-            :auth-error="authStore.error"
-            @logout="authStore.logout"
-          />
-        </RouterView>
-      </template>
+      <RouterView v-else-if="workspaceUser" v-slot="{ Component }">
+        <component
+          :is="Component"
+          :key="workspaceUser.id"
+          :account-busy="authStore.busy"
+          :auth-error="authStore.error"
+        />
+      </RouterView>
       <AuthPanel
         v-else
         :busy="authStore.busy"
@@ -72,6 +122,6 @@ onMounted(() => {
         @submit="authStore.authenticate"
         @request-reset="authStore.requestPasswordReset"
       />
-    </section>
-  </main>
+    </main>
+  </div>
 </template>

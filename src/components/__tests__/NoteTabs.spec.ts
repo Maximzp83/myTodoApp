@@ -10,6 +10,7 @@ const props = {
   modelValue: null,
   panelId: 'notes-panel',
   actionsTabId: null,
+  counts: new Map<string | null, number>(),
 }
 
 describe('NoteTabs', () => {
@@ -39,5 +40,33 @@ describe('NoteTabs', () => {
     } finally {
       wrapper.unmount()
     }
+  })
+
+  it('moves through the vertical tab list with the up and down arrows', async () => {
+    const wrapper = mount(NoteTabs, { props })
+    const tabs = wrapper.findAll('[role="tab"]')
+    await tabs[0]?.trigger('keydown', { key: 'ArrowDown' })
+    await tabs[0]?.trigger('keydown', { key: 'ArrowUp' })
+    expect(wrapper.emitted('update:modelValue')).toEqual([['ideas'], ['recipes']])
+  })
+
+  it('shows how many notes each tab has, apart from the tab name', () => {
+    const counts = new Map<string | null, number>([
+      [null, 2],
+      ['ideas', 5],
+    ])
+    const wrapper = mount(NoteTabs, { props: { ...props, counts } })
+    const tabs = wrapper.findAll('[role="tab"]')
+    const countOf = (tab: (typeof tabs)[number]) => {
+      const count = tab.find('.category-tab__count')
+      return count.exists() ? count.text() : ''
+    }
+    expect(tabs.map(countOf)).toEqual(['2', '5', ''])
+    expect(tabs.map((tab) => tab.get('.category-tab__label').text())).toEqual([
+      'General',
+      'Ideas',
+      'Recipes',
+    ])
+    expect(tabs[0]?.get('.category-tab__count').attributes('aria-hidden')).toBe('true')
   })
 })

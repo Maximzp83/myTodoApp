@@ -9,6 +9,7 @@ import {
 } from '@playwright/test'
 import { confirmationPath, newEmail } from '../laravel/mail.js'
 import type { CategoryRow, NoteRow, NoteTabRow, TodoRow } from '../../src/types/database.js'
+import { openAccountMenu } from './account.js'
 
 type TestUser = { id: string; email: string; password: string; confirmed: boolean }
 type RecordValue = Record<string, unknown>
@@ -430,8 +431,10 @@ export async function login(page: Page, email = accountEmail, password = 'passwo
   await page.getByLabel('Email', { exact: true }).fill(email)
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click()
-  await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible()
+  // Refresh is enabled once the section has loaded.
+  await openAccountMenu(page)
   await expect(page.getByRole('button', { name: 'Refresh', exact: true })).toBeEnabled()
+  await page.keyboard.press('Escape')
 }
 
 // playwright.laravel.config.ts runs some of these tests against the real Laravel API.
