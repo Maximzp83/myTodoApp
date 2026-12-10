@@ -10,28 +10,30 @@ describe('themeStorage', () => {
     vi.restoreAllMocks()
   })
 
-  it('uses the light theme when no saved theme exists', () => {
+  it('reports no choice when no saved theme exists', () => {
+    expect(loadTheme()).toBeNull()
+  })
+
+  it('saves and loads the chosen theme', () => {
+    expect(saveTheme(Theme.Dark)).toBe(true)
+    expect(loadTheme()).toBe(Theme.Dark)
+
+    expect(saveTheme(Theme.Light)).toBe(true)
     expect(loadTheme()).toBe(Theme.Light)
   })
 
-  it('saves and loads the dark theme', () => {
-    expect(saveTheme(Theme.Dark)).toBe(true)
-
-    expect(loadTheme()).toBe(Theme.Dark)
-  })
-
-  it('uses the light theme for an unrecognised saved value', () => {
+  it('reports no choice for an unrecognised saved value', () => {
     localStorage.setItem('vue-ts-todo.theme', 'midnight')
 
-    expect(loadTheme()).toBe(Theme.Light)
+    expect(loadTheme()).toBeNull()
   })
 
-  it('uses the light theme when storage cannot be read', () => {
+  it('reports no choice when storage cannot be read', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new DOMException('Storage unavailable')
     })
 
-    expect(loadTheme()).toBe(Theme.Light)
+    expect(loadTheme()).toBeNull()
   })
 
   it('reports when storage cannot save the theme', () => {

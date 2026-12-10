@@ -16,7 +16,7 @@ const emit = defineEmits<{
     </p>
     <button
       v-if="hasCompleted"
-      class="button button--quiet"
+      class="button button--ghost"
       type="button"
       @click="emit('clearCompleted')"
     >

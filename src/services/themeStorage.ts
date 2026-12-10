@@ -7,13 +7,18 @@ export type Theme = (typeof Theme)[keyof typeof Theme]
 
 const STORAGE_KEY = 'vue-ts-todo.theme'
 
-export function loadTheme(): Theme {
+function isTheme(value: string | null): value is Theme {
+  return value === Theme.Light || value === Theme.Dark
+}
+
+/** The theme the user picked, or null when they have not picked one. */
+export function loadTheme(): Theme | null {
   try {
     const storedTheme = localStorage.getItem(STORAGE_KEY)
 
-    return storedTheme === Theme.Dark ? Theme.Dark : Theme.Light
+    return isTheme(storedTheme) ? storedTheme : null
   } catch {
-    return Theme.Light
+    return null
   }
 }
 

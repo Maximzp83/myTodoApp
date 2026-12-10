@@ -81,7 +81,7 @@ function changeCategory(event: Event) {
         </option>
       </select>
       <button
-        class="button button--danger todo-item__remove"
+        class="button button--danger button--small todo-item__remove"
         type="button"
         :aria-label="`Delete ${todo.title}`"
         @click="emit('remove', todo.id)"

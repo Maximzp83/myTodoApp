@@ -96,7 +96,7 @@ async function removeCategory(id: string) {
 <template>
   <AccountToolbar :email="user.email" :busy="accountBusy" @logout="emit('logout')">
     <button
-      class="button button--quiet"
+      class="button button--ghost"
       type="button"
       :disabled="todoStore.busy || accountBusy"
       @click="todoStore.refresh"

@@ -117,7 +117,7 @@ async function removeNote() {
 <template>
   <AccountToolbar :email="user.email" :busy="accountBusy" @logout="emit('logout')">
     <button
-      class="button button--quiet"
+      class="button button--ghost"
       type="button"
       :disabled="notesStore.loading || accountBusy"
       @click="notesStore.refresh"

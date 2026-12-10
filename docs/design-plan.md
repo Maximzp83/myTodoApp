@@ -1,6 +1,6 @@
 # Redesign plan
 
-Status: proposal, nothing implemented yet. Written 2026-12-10 from a review of the
+Status: step 1 done; steps 2–6 not started. Written 2026-12-10 from a review of the
 running app (mocked backend, light and dark theme, 1440 px desktop and 390 px phone).
 
 The goal is to make Notivo look and work like an everyday tool rather than a landing
@@ -163,4 +163,5 @@ works as well.
 1. Start with a clickable mockup, or go straight to step 1 in code?
 2. Remember the List / Cards choice per device (as above) or per account through the
    API, so it follows the user to other devices?
-3. Self-hosted Inter or the system font?
+3. Self-hosted Inter or the system font? Step 1 dropped Inter and uses the system font;
+   self-hosting Inter later only changes `--font-sans`.

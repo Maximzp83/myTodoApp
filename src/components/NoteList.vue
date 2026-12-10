@@ -82,7 +82,7 @@ async function moveTo(id: string, index: number, focusId?: string) {
       <div class="note-list__move">
         <button
           :id="`${idPrefix}-${note.id}-up`"
-          class="button button--quiet"
+          class="button button--ghost"
           type="button"
           :aria-label="`Move up: ${noteTitle(note)}`"
           :aria-disabled="index === 0"
@@ -92,7 +92,7 @@ async function moveTo(id: string, index: number, focusId?: string) {
         </button>
         <button
           :id="`${idPrefix}-${note.id}-down`"
-          class="button button--quiet"
+          class="button button--ghost"
           type="button"
           :aria-label="`Move down: ${noteTitle(note)}`"
           :aria-disabled="index === notes.length - 1"

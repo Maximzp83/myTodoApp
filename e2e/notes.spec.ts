@@ -259,8 +259,10 @@ function noteRow(page: Page, title: string) {
   return page.getByRole('list', { name: 'Notes' }).getByRole('listitem').filter({ hasText: title })
 }
 
-// Drags a note by its handle and drops it over the upper edge of another note.
+// Drags a note by its handle and drops it over the upper edge of another note. The note is
+// scrolled to the middle of the window first: near an edge, dragging scrolls the page.
 async function dragNoteAbove(page: Page, title: string, targetTitle: string) {
+  await noteRow(page, title).evaluate((row) => row.scrollIntoView({ block: 'center' }))
   const handle = await noteRow(page, title).getByTitle('Drag to reorder').boundingBox()
   const target = await noteRow(page, targetTitle).boundingBox()
   if (!handle || !target) throw new Error('Expected visible notes to drag')

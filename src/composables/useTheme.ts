@@ -1,22 +1,32 @@
-import { ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, watchEffect } from 'vue'
 import { loadTheme, saveTheme, Theme } from '@/services/themeStorage'
 
-function applyTheme(theme: Theme) {
-  document.documentElement.dataset.theme = theme
-}
+const DARK_SCHEME_QUERY = '(prefers-color-scheme: dark)'
 
+// Follows the system color scheme until the user picks a theme.
 export function useTheme() {
-  const theme = ref(loadTheme())
+  const pickedTheme = ref(loadTheme())
+  const darkScheme = window.matchMedia(DARK_SCHEME_QUERY)
+  const systemPrefersDark = ref(darkScheme.matches)
 
-  applyTheme(theme.value)
+  function updateSystemTheme(event: MediaQueryListEvent) {
+    systemPrefersDark.value = event.matches
+  }
 
-  watch(theme, (newTheme) => {
-    applyTheme(newTheme)
-    saveTheme(newTheme)
+  darkScheme.addEventListener('change', updateSystemTheme)
+  onScopeDispose(() => darkScheme.removeEventListener('change', updateSystemTheme))
+
+  const theme = computed(
+    () => pickedTheme.value ?? (systemPrefersDark.value ? Theme.Dark : Theme.Light),
+  )
+
+  watchEffect(() => {
+    document.documentElement.dataset.theme = theme.value
   })
 
   function toggleTheme() {
-    theme.value = theme.value === Theme.Light ? Theme.Dark : Theme.Light
+    pickedTheme.value = theme.value === Theme.Light ? Theme.Dark : Theme.Light
+    saveTheme(pickedTheme.value)
   }
 
   return { theme, toggleTheme }

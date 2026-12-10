@@ -25,7 +25,7 @@ onMounted(() => {
         <div class="todo-header__top">
           <h1 id="todo-heading">Notivo</h1>
           <button
-            class="button button--theme"
+            class="button button--secondary button--small"
             type="button"
             :aria-label="theme === 'light' ? 'Enable dark theme' : 'Enable light theme'"
             @click="toggleTheme"

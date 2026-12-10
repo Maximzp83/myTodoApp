@@ -106,7 +106,7 @@ watch(() => props.resetVersion, cancel)
         >
           Save category
         </button>
-        <button class="button button--quiet" type="button" :disabled="busy" @click="cancel">
+        <button class="button button--ghost" type="button" :disabled="busy" @click="cancel">
           Cancel
         </button>
       </div>
@@ -128,7 +128,7 @@ watch(() => props.resetVersion, cancel)
         </button>
         <button
           ref="cancelButton"
-          class="button button--quiet"
+          class="button button--ghost"
           type="button"
           :disabled="busy"
           @click="cancel"
