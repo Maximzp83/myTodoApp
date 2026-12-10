@@ -6,6 +6,8 @@ import { prioritiesList, TodoPriorityId } from '@/types/todo'
 const props = defineProps<{
   categories: TodoCategory[]
   defaultCategoryId: string | null
+  // On All tasks the form offers a category; on a category tab the task goes to that tab.
+  chooseCategory: boolean
   resetVersion?: number
 }>()
 
@@ -45,28 +47,68 @@ watch(
 
 <template>
   <form class="todo-form" @submit.prevent="submitTodo">
+    <svg
+      class="todo-form__icon"
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      aria-hidden="true"
+    >
+      <path d="M12 5v14M5 12h14" />
+    </svg>
     <label class="sr-only" for="new-todo">New Todo</label>
     <input
       id="new-todo"
       v-model="title"
-      class="todo-form__input"
+      class="todo-form__title"
       type="text"
       maxlength="120"
-      placeholder="What needs to be done?"
+      placeholder="Add a task…"
       autocomplete="off"
     />
-    <div class="todo-form__category">
-      <label for="todo-category">Category</label>
-      <select id="todo-category" v-model="categoryId" class="todo-form__select">
+    <span v-if="chooseCategory" class="todo-form__choice">
+      <svg
+        viewBox="0 0 24 24"
+        width="14"
+        height="14"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path
+          d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"
+        />
+      </svg>
+      <label class="sr-only" for="todo-category">Category</label>
+      <select id="todo-category" v-model="categoryId" class="todo-form__option">
         <option :value="null">Uncategorized</option>
         <option v-for="category in categories" :key="category.id" :value="category.id">
           {{ category.name }}
         </option>
       </select>
-    </div>
-    <div class="todo-form__priority">
-      <label for="todo-priority">Priority</label>
-      <select id="todo-priority" v-model.number="priorityId" class="todo-form__select">
+    </span>
+    <span class="todo-form__choice">
+      <svg
+        viewBox="0 0 24 24"
+        width="14"
+        height="14"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M5 21V4.5M5 4.5h11.5l-2 4 2 4H5" />
+      </svg>
+      <label class="sr-only" for="todo-priority">Priority</label>
+      <select id="todo-priority" v-model.number="priorityId" class="todo-form__option">
         <option
           v-for="option in prioritiesList"
           :key="option.id"
@@ -74,7 +116,9 @@ watch(
           v-text="option.label"
         />
       </select>
-    </div>
-    <button class="button button--primary" type="submit" :disabled="!canSubmit">Add Todo</button>
+    </span>
+    <button class="button button--primary button--small" type="submit" :disabled="!canSubmit">
+      Add Todo
+    </button>
   </form>
 </template>

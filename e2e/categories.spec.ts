@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { test, expect, login } from './fixtures/cloud.js'
+import { filterByPriority, openTaskActions } from './fixtures/tasks.js'
 import { refresh } from './fixtures/account.js'
 
 async function createCategory(page: Page, name: string) {
@@ -35,7 +36,8 @@ test('creates category tabs, assigns and moves tasks, and persists them', async 
 }, testInfo) => {
   await addTodo(page, 'Existing uncategorized task')
   await createCategory(page, 'Work')
-  await expect(page.getByLabel('Category', { exact: true })).toHaveValue(/.+/)
+  // On a category tab, quick add puts the task in that category without asking.
+  await expect(page.getByLabel('Category', { exact: true })).toHaveCount(0)
   await page.getByLabel('Priority', { exact: true }).selectOption({ label: 'High' })
   await addTodo(page, 'Work task')
   await expect(page.getByRole('checkbox', { name: 'Work task', exact: true })).toBeVisible()
@@ -47,13 +49,14 @@ test('creates category tabs, assigns and moves tasks, and persists them', async 
 
   await page.getByRole('tab', { name: 'Uncategorized', exact: true }).click()
   await expect(page.getByRole('checkbox', { name: 'Existing uncategorized task' })).toBeVisible()
+  await openTaskActions(page, 'Existing uncategorized task')
   await page.getByLabel('Category for Existing uncategorized task').selectOption({ label: 'Work' })
   await expect(page.getByRole('checkbox', { name: 'Existing uncategorized task' })).toHaveCount(0)
 
   await page.getByRole('tab', { name: 'Work', exact: true }).click()
   await expect(page.getByText('2 items left', { exact: true })).toBeVisible()
   await expect(page.getByRole('checkbox', { name: 'Existing uncategorized task' })).toBeVisible()
-  await page.getByRole('button', { name: 'High', exact: true }).click()
+  await filterByPriority(page, 'High')
   await expect(page.getByRole('checkbox', { name: 'Work task', exact: true })).toBeVisible()
   await expect(page.getByRole('checkbox', { name: 'Existing uncategorized task' })).toHaveCount(0)
 
@@ -63,6 +66,7 @@ test('creates category tabs, assigns and moves tasks, and persists them', async 
   await expect(page.getByRole('checkbox', { name: 'Existing uncategorized task' })).toBeVisible()
   await expect(page.getByRole('checkbox', { name: 'Personal task', exact: true })).toHaveCount(0)
 
+  await openTaskActions(page, 'Work task')
   await page.getByLabel('Category for Work task').selectOption({ label: 'Uncategorized' })
   await page.getByRole('tab', { name: 'Uncategorized', exact: true }).click()
   await expect(page.getByRole('checkbox', { name: 'Work task', exact: true })).toBeVisible()
@@ -148,7 +152,9 @@ test('renames and deletes a category while preserving its tasks', async ({ page 
   await page.reload()
   await page.getByRole('tab', { name: 'Projects', exact: true }).click()
   await expect(page.getByRole('checkbox', { name: 'Active work task' })).toBeVisible()
+  await openTaskActions(page, 'Finished work task')
   await expect(page.getByLabel('Category for Finished work task')).toHaveValue(/.+/)
+  await page.keyboard.press('Escape')
 
   await openCategoryActions(page, 'Projects')
   await page.getByRole('button', { name: 'Delete category', exact: true }).click()
@@ -187,7 +193,9 @@ test('renames and deletes a category while preserving its tasks', async ({ page 
       .filter({ hasText: 'Finished work task' })
       .getByText('Critical', { exact: true }),
   ).toBeVisible()
+  await openTaskActions(page, 'Finished work task')
   await expect(page.getByLabel('Category for Finished work task')).toHaveValue('')
+  await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: 'Edit category' })).toHaveCount(0)
   await expect(page.getByRole('checkbox', { name: 'Personal task' })).toHaveCount(0)
   await page.reload()
@@ -309,6 +317,7 @@ test('keeps legacy tasks available in the uncategorized tab @mock-only', async (
   await expect(page.getByRole('checkbox', { name: 'Task saved before categories' })).toBeChecked()
   await expect(page.getByRole('listitem').getByText('Critical', { exact: true })).toBeVisible()
 
+  await openTaskActions(page, 'Task saved before categories')
   await page.getByLabel('Category for Task saved before categories').selectOption({ label: 'Work' })
   await page.reload()
   await page.getByRole('tab', { name: 'Work', exact: true }).click()
@@ -437,6 +446,7 @@ test('supports keyboard tabs and mobile layouts in both themes', async ({ page }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   )
+  await openTaskActions(page, 'Pick up groceries')
   expect(
     await page.getByRole('button', { name: 'Delete Pick up groceries' }).evaluate((button) => {
       const row = button.closest('li')

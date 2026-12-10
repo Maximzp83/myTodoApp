@@ -8,10 +8,10 @@ const props = { email: 'maria@example.com', busy: false, refreshDisabled: false 
 function mountMenu(overrides: Partial<typeof props> = {}) {
   const wrapper = mount(AccountMenu, { props: { ...props, ...overrides }, attachTo: document.body })
   const trigger = wrapper.get('button[aria-label="Account"]')
-  const panel = wrapper.get('.account-menu__panel')
+  const panel = wrapper.get('.dropdown__panel')
   const item = (name: string) => {
     const button = wrapper
-      .findAll<HTMLButtonElement>('.account-menu__item')
+      .findAll<HTMLButtonElement>('.dropdown__item')
       .find((item) => item.text() === name)
     if (!button) throw new Error(`No menu item ${name}`)
     return button

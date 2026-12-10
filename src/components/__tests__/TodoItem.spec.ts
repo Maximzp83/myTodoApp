@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import TodoItem from '@/components/TodoItem.vue'
 import { formatTodoDate, TodoPriorityId, type Todo } from '@/types/todo'
 
@@ -8,16 +8,66 @@ const todo: Todo = {
   title: 'Write report',
   completed: false,
   createdAt: '2026-08-14T12:00:00.000Z',
-  priorityId: TodoPriorityId.Normal,
-  categoryId: null,
+  priorityId: TodoPriorityId.High,
+  categoryId: 'work',
   note: null,
+}
+const categories = [
+  { id: 'work', name: 'Work' },
+  { id: 'home', name: 'Home' },
+]
+
+function mountItem(showCategory = true) {
+  return mount(TodoItem, {
+    props: { todo, categories, toggling: false, showCategory },
+    attachTo: document.body,
+  })
 }
 
 describe('TodoItem', () => {
-  it('shows the local creation date of the task', () => {
-    const wrapper = mount(TodoItem, { props: { todo, categories: [], toggling: false } })
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('shows the priority, and the category only where the tab does not name it', () => {
+    const texts = (wrapper: ReturnType<typeof mountItem>) =>
+      wrapper.get('.todo-item__content').element.children
+    expect([...texts(mountItem())].map((part) => part.textContent)).toEqual([
+      'Write report',
+      'High',
+      'Work',
+    ])
+    expect([...texts(mountItem(false))].map((part) => part.textContent)).toEqual([
+      'Write report',
+      'High',
+    ])
+  })
+
+  it('keeps the date, the category, and Delete in the actions menu', async () => {
+    const wrapper = mountItem()
+    const more = wrapper.get('button[aria-label="Actions for Write report"]')
+    expect(wrapper.find('select').exists()).toBe(false)
+
+    await more.trigger('click')
+    expect(more.attributes('aria-expanded')).toBe('true')
     const date = wrapper.get('time')
     expect(date.attributes('datetime')).toBe(todo.createdAt)
     expect(date.text()).toBe(formatTodoDate(todo.createdAt))
+    expect(wrapper.get('label[for="category-todo-1"]').text()).toBe('Category for Write report')
+
+    await wrapper.get('button[aria-label="Delete Write report"]').trigger('click')
+    expect(wrapper.emitted('remove')).toEqual([['todo-1']])
+  })
+
+  it('moves the task to another category and closes the menu', async () => {
+    const wrapper = mountItem()
+    const more = wrapper.get('button[aria-label="Actions for Write report"]')
+    await more.trigger('click')
+
+    await wrapper.get('select').setValue('home')
+
+    expect(wrapper.emitted('move')).toEqual([['todo-1', 'home']])
+    expect(wrapper.find('select').exists()).toBe(false)
+    expect(document.activeElement).toBe(more.element)
   })
 })

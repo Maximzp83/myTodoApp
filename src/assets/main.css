@@ -44,13 +44,9 @@
 
   /* Task priorities */
   --color-priority-low: #047857;
-  --color-priority-low-bg: #d1fae5;
-  --color-priority-normal: #475569;
-  --color-priority-normal-bg: #e2e8f0;
-  --color-priority-high: #be123c;
-  --color-priority-high-bg: #ffe4e6;
-  --color-priority-urgent: #fff;
-  --color-priority-urgent-bg: #9f1239;
+  --color-priority-normal: #64748b;
+  --color-priority-high: #c2410c;
+  --color-priority-critical: #be123c;
 
   /* Spacing */
   --space-1: 0.25rem;
@@ -71,7 +67,6 @@
 
   /* Type */
   --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --text-2xs: 0.6875rem;
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
   --text-md: 0.875rem;
@@ -135,13 +130,9 @@
   --color-on-danger: #fff;
 
   --color-priority-low: #6ee7b7;
-  --color-priority-low-bg: #064e3b;
-  --color-priority-normal: #cbd5e1;
-  --color-priority-normal-bg: #334155;
-  --color-priority-high: #fda4af;
-  --color-priority-high-bg: #4c0519;
-  --color-priority-urgent: #fff;
-  --color-priority-urgent-bg: #be123c;
+  --color-priority-normal: #94a3b8;
+  --color-priority-high: #fdba74;
+  --color-priority-critical: #fda4af;
 
   --shadow-raised: 0 0.75rem 1.5rem rgb(0 0 0 / 40%);
 }
@@ -256,7 +247,8 @@ button:disabled {
 .workspace__content:focus-visible,
 .view-switch__option:focus-visible,
 .account-menu__button:focus-visible,
-.account-menu__item:focus-visible {
+.dropdown__item:focus-visible,
+.todo-item__more:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
@@ -327,10 +319,6 @@ button:disabled {
   background: var(--color-accent-soft);
 }
 
-.account-menu {
-  position: relative;
-}
-
 .account-menu__button {
   display: grid;
   place-items: center;
@@ -348,14 +336,19 @@ button:disabled {
   background: var(--color-accent-hover);
 }
 
-.account-menu__panel {
+/* A panel below a button: the account menu, the priority filter, and task actions. */
+.dropdown {
+  position: relative;
+}
+
+.dropdown__panel {
   position: absolute;
-  top: calc(100% + var(--space-2));
+  top: calc(100% + var(--space-1));
   right: 0;
-  z-index: 1;
+  z-index: 5;
   display: grid;
   width: max-content;
-  min-width: 14rem;
+  min-width: 12rem;
   max-width: 20rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -364,45 +357,93 @@ button:disabled {
   box-shadow: var(--shadow-raised);
 }
 
-.account-menu__panel:focus {
+.dropdown__panel--start {
+  right: auto;
+  left: 0;
+}
+
+.dropdown__panel:focus {
   outline: none;
 }
 
-.account-menu__email {
-  margin: 0 0 var(--space-1);
-  border-bottom: 1px solid var(--color-border);
+.dropdown__note {
+  margin: 0;
   padding: var(--space-2) var(--space-3);
   color: var(--color-text-muted);
   font-size: var(--text-md);
   overflow-wrap: anywhere;
 }
 
-.account-menu__item {
+.dropdown__note--header {
+  margin-bottom: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.dropdown__field {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3) var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+}
+
+.dropdown__field .todo-form__select {
+  min-height: 0;
+  padding: var(--space-1) var(--space-6) var(--space-1) var(--space-2);
+  font-size: var(--text-md);
+  font-weight: normal;
+}
+
+.dropdown__item {
   border: 0;
   border-radius: var(--radius-sm);
   padding: var(--space-2) var(--space-3);
   color: var(--color-text);
   background: transparent;
+  font-size: var(--text-md);
   text-align: left;
 }
 
-.account-menu__item:hover:not(:disabled) {
+.dropdown__item .todo-priority {
+  font-size: inherit;
+}
+
+.dropdown__item:hover:not(:disabled) {
   background: var(--color-surface-hover);
 }
 
-.account-menu__item:disabled {
+.dropdown__item:disabled {
   opacity: 0.45;
 }
 
-/*
- * Clips a dragged note at the edge of the main area, so that it does not make the page
- * longer or wider while the page scrolls under it.
- */
+.dropdown__item[aria-pressed='true'] {
+  color: var(--color-accent-soft-text);
+  background: var(--color-accent-soft);
+}
+
+.dropdown__item--danger {
+  color: var(--color-danger);
+}
+
+.dropdown__item--danger:hover:not(:disabled) {
+  color: var(--color-on-danger);
+  background: var(--color-danger-strong);
+}
+
 .app-main {
   max-width: var(--layout-width);
-  overflow: clip;
   margin: 0 auto;
   padding: var(--space-6);
+}
+
+/*
+ * While a note is dragged, the main area clips it at its edge, so that the note does not
+ * make the page longer or wider while the page scrolls under it. Only then: the clip
+ * would also cut off a menu that opens near the bottom.
+ */
+.app-main:has(.note-list__row--dragging) {
+  overflow: clip;
 }
 
 .workspace {
@@ -578,11 +619,75 @@ button:disabled {
   color: var(--color-text-muted);
 }
 
+/* Quick add: one field with the priority, and the category on All tasks. */
 .todo-form {
   display: flex;
-  align-items: flex-end;
-  gap: var(--space-3);
-  padding: 0 var(--space-6) var(--space-6);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 var(--space-6) var(--space-5);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  background: var(--color-field);
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.todo-form:focus-within {
+  border-color: var(--color-focus);
+  box-shadow: var(--shadow-focus);
+}
+
+.todo-form__icon {
+  flex: none;
+  color: var(--color-text-subtle);
+}
+
+.todo-form__title {
+  min-width: 8rem;
+  flex: 1;
+  border: 0;
+  padding: var(--space-2) 0;
+  color: var(--color-text-strong);
+  background: transparent;
+  outline: none;
+}
+
+.todo-form__choice {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: var(--color-text-muted);
+}
+
+.todo-form__choice svg {
+  position: absolute;
+  left: var(--space-2);
+  pointer-events: none;
+}
+
+/* A compact select: the quick add choices and the sort. */
+.todo-form__option {
+  max-width: 11rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-text-muted);
+  background: var(--color-surface-hover);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.todo-form__choice .todo-form__option {
+  padding-left: 1.75rem;
+}
+
+.todo-form__option:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
 }
 
 .todo-form__input,
@@ -611,21 +716,7 @@ button:disabled {
   padding: var(--space-3) var(--space-4);
 }
 
-.todo-form__priority,
-.todo-form__category,
-.todo-sort {
-  display: grid;
-  gap: var(--space-1);
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-bold);
-}
-
-.todo-form__category {
-  min-width: 0;
-}
-
-.todo-form__category .todo-form__select {
+.todo-form__select {
   width: 100%;
   max-width: 12rem;
 }
@@ -778,17 +869,19 @@ button:disabled {
 
 .todo-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-2) var(--space-4);
   border-block: 1px solid var(--color-border);
-  padding: var(--space-4) var(--space-6);
+  padding: var(--space-2) var(--space-6);
   background: var(--color-surface-muted);
 }
 
 .todo-filters {
-  display: grid;
-  gap: var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
 }
 
 .todo-filter-group {
@@ -798,17 +891,21 @@ button:disabled {
 }
 
 .todo-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   border: 0;
-  border-radius: var(--radius-full);
-  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-3);
   color: var(--color-text-muted);
   background: transparent;
+  font-size: var(--text-md);
   font-weight: var(--weight-bold);
 }
 
 .todo-filter:hover {
-  color: var(--color-accent-soft-text);
-  background: var(--color-accent-subtle);
+  color: var(--color-text);
+  background: var(--color-surface-hover);
 }
 
 .todo-filter--selected {
@@ -816,11 +913,33 @@ button:disabled {
   background: var(--color-accent-soft);
 }
 
+.todo-filter--menu {
+  padding-right: var(--space-2);
+}
+
+.todo-filter__value {
+  font-weight: var(--weight-semibold);
+}
+
+.todo-sort {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+}
+
 .todo-summary {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
   gap: var(--space-3);
+  margin-left: auto;
+}
+
+.todo-summary .button {
+  padding-block: var(--space-1);
+  font-size: var(--text-md);
 }
 
 .todo-summary__count {
@@ -838,12 +957,12 @@ button:disabled {
 
 .todo-item {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--space-4);
-  min-height: 4.25rem;
+  gap: var(--space-3);
+  min-height: 3.25rem;
   border-bottom: 1px solid var(--color-border-subtle);
-  padding: var(--space-3) var(--space-6);
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-6);
 }
 
 .todo-item:last-child {
@@ -867,59 +986,59 @@ button:disabled {
 .todo-item__content {
   display: flex;
   min-width: 0;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-1) var(--space-3);
 }
 
 .todo-item__actions {
   display: flex;
-  min-width: 0;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-1);
 }
 
-.todo-item__category {
-  width: 10rem;
-  min-width: 0;
-  min-height: 2.25rem;
-  padding-block: var(--space-1);
-  font-size: var(--text-sm);
-}
-
-.todo-priority {
-  flex: none;
+.todo-item__tag {
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-full);
-  padding: var(--space-1) var(--space-2);
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-heavy);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.todo-item__date {
-  flex: none;
+  padding: 0 var(--space-2);
   color: var(--color-text-muted);
   font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The priority as a colored dot before its name. */
+.todo-priority {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-priority-normal);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.todo-priority::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  background: currentcolor;
+  content: '';
 }
 
 .todo-priority[data-priority-id='1'] {
   color: var(--color-priority-low);
-  background: var(--color-priority-low-bg);
-}
-
-.todo-priority[data-priority-id='2'] {
-  color: var(--color-priority-normal);
-  background: var(--color-priority-normal-bg);
 }
 
 .todo-priority[data-priority-id='3'] {
   color: var(--color-priority-high);
-  background: var(--color-priority-high-bg);
 }
 
 .todo-priority[data-priority-id='4'] {
-  color: var(--color-priority-urgent);
-  background: var(--color-priority-urgent-bg);
+  color: var(--color-priority-critical);
+  font-weight: var(--weight-bold);
 }
 
 .todo-item--completed .todo-item__title {
@@ -934,7 +1053,8 @@ button:disabled {
   text-align: center;
 }
 
-.todo-item__note {
+.todo-item__note,
+.todo-item__more {
   display: grid;
   flex: none;
   place-items: center;
@@ -952,7 +1072,19 @@ button:disabled {
   background: var(--color-accent);
 }
 
-/* Tasks without a note show the button only on hover or focus. */
+.todo-item__more {
+  color: var(--color-text-muted);
+  background: transparent;
+  opacity: 0;
+}
+
+.todo-item__more:hover,
+.todo-item__more[aria-expanded='true'] {
+  color: var(--color-text);
+  background: var(--color-surface-hover);
+}
+
+/* The note button of a task without a note, and the actions, show on hover or focus. */
 .todo-item__note--empty {
   color: var(--color-text-subtle);
   background: transparent;
@@ -960,12 +1092,15 @@ button:disabled {
 }
 
 .todo-item:hover .todo-item__note--empty,
-.todo-item:focus-within .todo-item__note--empty {
+.todo-item:focus-within .todo-item__note--empty,
+.todo-item:hover .todo-item__more,
+.todo-item:focus-within .todo-item__more {
   opacity: 1;
 }
 
 @media (hover: none), (pointer: coarse) {
-  .todo-item__note--empty {
+  .todo-item__note--empty,
+  .todo-item__more {
     opacity: 1;
   }
 }
@@ -1334,9 +1469,16 @@ button:disabled {
   }
 
   .todo-form {
-    align-items: stretch;
-    flex-direction: column;
-    padding: 0 var(--space-4) var(--space-4);
+    margin: 0 var(--space-4) var(--space-4);
+  }
+
+  /* The title takes the first line; the choices and Add Todo the second. */
+  .todo-form__title {
+    flex-basis: calc(100% - 2rem);
+  }
+
+  .todo-form .button {
+    margin-left: auto;
   }
 
   /* The view switch keeps its icons; the names stay for screen readers. */
@@ -1352,33 +1494,11 @@ button:disabled {
     white-space: nowrap;
   }
 
-  .todo-form__category .todo-form__select {
-    max-width: none;
-  }
-
-  .todo-item__actions {
-    grid-column: 2 / -1;
-    justify-content: space-between;
-  }
-
-  .todo-item__content {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: var(--space-1);
-  }
-
   .todo-controls {
-    align-items: stretch;
-    flex-direction: column;
-    padding: var(--space-4);
-  }
-
-  .todo-summary {
-    justify-content: space-between;
+    padding: var(--space-2) var(--space-4);
   }
 
   .todo-item {
-    gap: var(--space-3);
-    padding-inline: var(--space-4);
+    padding-inline: var(--space-4) var(--space-2);
   }
 }

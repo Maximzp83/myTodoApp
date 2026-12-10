@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useId, useTemplateRef } from 'vue'
+import { useDropdown } from '@/composables/useDropdown'
 import type { TodoCategory } from '@/types/category'
 import { formatTodoDate, prioritiesList, type Todo } from '@/types/todo'
 
@@ -7,6 +8,8 @@ const props = defineProps<{
   todo: Todo
   categories: TodoCategory[]
   toggling: boolean
+  // On All tasks each task shows its category; on a category tab it would repeat the tab.
+  showCategory: boolean
 }>()
 
 const emit = defineEmits<{
@@ -20,11 +23,20 @@ const priorityLabel = computed(
   () =>
     prioritiesList.find((priority) => priority.id === props.todo.priorityId)?.label ?? 'Unknown',
 )
+const categoryName = computed(
+  () => props.categories.find((category) => category.id === props.todo.categoryId)?.name,
+)
+
+const panelId = useId()
+const menu = useTemplateRef('menu')
+const menuButton = useTemplateRef('menuButton')
+const { open, toggle, close, onFocusOut } = useDropdown(menu, menuButton)
 
 function changeCategory(event: Event) {
   if (event.target instanceof HTMLSelectElement) {
     emit('move', props.todo.id, event.target.value || null)
     event.target.value = props.todo.categoryId ?? ''
+    close(true)
   }
 }
 </script>
@@ -42,12 +54,8 @@ function changeCategory(event: Event) {
     />
     <div class="todo-item__content">
       <label class="todo-item__title" :for="`todo-${todo.id}`">{{ todo.title }}</label>
-      <span class="todo-priority" :data-priority-id="todo.priorityId">
-        {{ priorityLabel }}
-      </span>
-      <time class="todo-item__date" :datetime="todo.createdAt">
-        {{ formatTodoDate(todo.createdAt) }}
-      </time>
+      <span class="todo-priority" :data-priority-id="todo.priorityId">{{ priorityLabel }}</span>
+      <span v-if="showCategory && categoryName" class="todo-item__tag">{{ categoryName }}</span>
     </div>
     <div class="todo-item__actions">
       <button
@@ -68,26 +76,53 @@ function changeCategory(event: Event) {
           />
         </svg>
       </button>
-      <label class="sr-only" :for="`category-${todo.id}`">Category for {{ todo.title }}</label>
-      <select
-        :id="`category-${todo.id}`"
-        class="todo-form__select todo-item__category"
-        :value="todo.categoryId ?? ''"
-        @change="changeCategory"
-      >
-        <option value="">Uncategorized</option>
-        <option v-for="category in categories" :key="category.id" :value="category.id">
-          {{ category.name }}
-        </option>
-      </select>
-      <button
-        class="button button--danger button--small todo-item__remove"
-        type="button"
-        :aria-label="`Delete ${todo.title}`"
-        @click="emit('remove', todo.id)"
-      >
-        Delete
-      </button>
+      <div ref="menu" class="dropdown" @focusout="onFocusOut">
+        <button
+          ref="menuButton"
+          class="todo-item__more"
+          type="button"
+          :aria-label="`Actions for ${todo.title}`"
+          title="More actions"
+          :aria-expanded="open"
+          :aria-controls="open ? panelId : undefined"
+          @click="toggle"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.75" />
+            <circle cx="12" cy="12" r="1.75" />
+            <circle cx="19" cy="12" r="1.75" />
+          </svg>
+        </button>
+        <div v-if="open" :id="panelId" class="dropdown__panel" tabindex="-1">
+          <p class="dropdown__note dropdown__note--header">
+            Created <time :datetime="todo.createdAt">{{ formatTodoDate(todo.createdAt) }}</time>
+          </p>
+          <div class="dropdown__field">
+            <label :for="`category-${todo.id}`">
+              Category<span class="sr-only"> for {{ todo.title }}</span>
+            </label>
+            <select
+              :id="`category-${todo.id}`"
+              class="todo-form__select"
+              :value="todo.categoryId ?? ''"
+              @change="changeCategory"
+            >
+              <option value="">Uncategorized</option>
+              <option v-for="category in categories" :key="category.id" :value="category.id">
+                {{ category.name }}
+              </option>
+            </select>
+          </div>
+          <button
+            class="dropdown__item dropdown__item--danger"
+            type="button"
+            :aria-label="`Delete ${todo.title}`"
+            @click="emit('remove', todo.id)"
+          >
+            Delete
+          </button>
+        </div>
+      </div>
     </div>
   </li>
 </template>

@@ -3,9 +3,16 @@ import { describe, expect, it } from 'vitest'
 import TodoForm from '@/components/TodoForm.vue'
 import { prioritiesList, TodoPriorityId } from '@/types/todo'
 
+const categories = [
+  { id: 'work', name: 'Work' },
+  { id: 'personal', name: 'Personal' },
+]
+
 describe('TodoForm', () => {
   it('offers every priority and selects normal by default', () => {
-    const wrapper = mount(TodoForm, { props: { categories: [], defaultCategoryId: null } })
+    const wrapper = mount(TodoForm, {
+      props: { categories: [], defaultCategoryId: null, chooseCategory: true },
+    })
     const prioritySelect = wrapper.get<HTMLSelectElement>('#todo-priority')
 
     expect(
@@ -15,7 +22,9 @@ describe('TodoForm', () => {
   })
 
   it('emits the selected priority and resets the form', async () => {
-    const wrapper = mount(TodoForm, { props: { categories: [], defaultCategoryId: null } })
+    const wrapper = mount(TodoForm, {
+      props: { categories: [], defaultCategoryId: null, chooseCategory: true },
+    })
     const titleInput = wrapper.get<HTMLInputElement>('#new-todo')
     const prioritySelect = wrapper.get<HTMLSelectElement>('#todo-priority')
 
@@ -30,18 +39,12 @@ describe('TodoForm', () => {
     expect(Number(prioritySelect.element.value)).toBe(TodoPriorityId.Normal)
   })
 
-  it('defaults to the active category, allows another category, and resets after submission', async () => {
+  it('offers a category on All tasks and resets it after submission', async () => {
     const wrapper = mount(TodoForm, {
-      props: {
-        categories: [
-          { id: 'work', name: 'Work' },
-          { id: 'personal', name: 'Personal' },
-        ],
-        defaultCategoryId: 'work',
-      },
+      props: { categories, defaultCategoryId: null, chooseCategory: true },
     })
     const categorySelect = wrapper.get<HTMLSelectElement>('#todo-category')
-    expect(categorySelect.element.value).toBe('work')
+    expect(categorySelect.element.selectedOptions[0]?.text).toBe('Uncategorized')
 
     await categorySelect.setValue('personal')
     await wrapper.get('#new-todo').setValue('Personal task')
@@ -49,9 +52,23 @@ describe('TodoForm', () => {
 
     expect(wrapper.emitted('add')).toEqual([['Personal task', TodoPriorityId.Normal, 'personal']])
     await wrapper.setProps({ resetVersion: 1 })
-    expect(categorySelect.element.value).toBe('work')
+    expect(categorySelect.element.selectedOptions[0]?.text).toBe('Uncategorized')
+  })
 
+  it('adds tasks to the category of the tab without offering another', async () => {
+    const wrapper = mount(TodoForm, {
+      props: { categories, defaultCategoryId: 'work', chooseCategory: false },
+    })
+    expect(wrapper.find('#todo-category').exists()).toBe(false)
+
+    await wrapper.get('#new-todo').setValue('Work task')
+    await wrapper.get('form').trigger('submit')
     await wrapper.setProps({ defaultCategoryId: 'personal' })
-    expect(categorySelect.element.value).toBe('personal')
+    await wrapper.get('form').trigger('submit')
+
+    expect(wrapper.emitted('add')).toEqual([
+      ['Work task', TodoPriorityId.Normal, 'work'],
+      ['Work task', TodoPriorityId.Normal, 'personal'],
+    ])
   })
 })

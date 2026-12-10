@@ -17,7 +17,7 @@ function refresh() {
 </script>
 
 <template>
-  <div ref="root" class="account-menu" @focusout="onFocusOut">
+  <div ref="root" class="dropdown" @focusout="onFocusOut">
     <button
       ref="trigger"
       class="account-menu__button"
@@ -30,12 +30,12 @@ function refresh() {
       <span aria-hidden="true">{{ initial }}</span>
     </button>
     <!-- tabindex lets a click on the email keep focus inside, so the panel stays open. -->
-    <div v-show="open" :id="panelId" class="account-menu__panel" tabindex="-1">
-      <p class="account-menu__email">{{ email }}</p>
-      <button class="account-menu__item" type="button" :disabled="refreshDisabled" @click="refresh">
+    <div v-show="open" :id="panelId" class="dropdown__panel" tabindex="-1">
+      <p class="dropdown__note dropdown__note--header">{{ email }}</p>
+      <button class="dropdown__item" type="button" :disabled="refreshDisabled" @click="refresh">
         Refresh
       </button>
-      <button class="account-menu__item" type="button" :disabled="busy" @click="emit('logout')">
+      <button class="dropdown__item" type="button" :disabled="busy" @click="emit('logout')">
         {{ busy ? 'Signing out…' : 'Sign out' }}
       </button>
     </div>

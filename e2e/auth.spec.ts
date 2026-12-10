@@ -1,4 +1,5 @@
 import { test, expect, login } from './fixtures/cloud.js'
+import { openTaskActions } from './fixtures/tasks.js'
 import { openAccountMenu, refresh, signOut } from './fixtures/account.js'
 
 test('registers, requests email confirmation, signs in, and signs out', async ({
@@ -126,8 +127,10 @@ test('toggles immediately without locking the workspace and rolls back failed to
     await expect(second).toBeEnabled()
     await expect(page.getByLabel('New Todo')).toBeEnabled()
     await expect(page.getByRole('button', { name: 'New category', exact: true })).toBeEnabled()
+    await openTaskActions(page, 'First task')
     await expect(page.getByLabel('Category for First task')).toBeEnabled()
     await expect(page.getByRole('button', { name: 'Delete First task', exact: true })).toBeEnabled()
+    await page.keyboard.press('Escape')
     await openAccountMenu(page)
     await expect(page.getByRole('button', { name: 'Refresh', exact: true })).toBeEnabled()
     await page.keyboard.press('Escape')

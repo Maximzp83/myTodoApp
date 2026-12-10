@@ -165,6 +165,7 @@ async function removeCategory(id: string) {
       <TodoForm
         :categories="categories"
         :default-category-id="categoryId ?? null"
+        :choose-category="categoryId === undefined"
         :reset-version="todoResetVersion"
         @add="addTodo"
       />
@@ -181,6 +182,7 @@ async function removeCategory(id: string) {
         :todos="filteredTodos"
         :categories="categories"
         :toggling-ids="todoStore.togglingIds"
+        :show-category="categoryId === undefined"
         @toggle="todoStore.toggleTodo"
         @remove="todoStore.removeTodo"
         @move="todoStore.moveTodo"

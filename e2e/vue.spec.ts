@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { test, expect, login } from './fixtures/cloud.js'
+import { filterByPriority, openTaskActions } from './fixtures/tasks.js'
 import { refresh } from './fixtures/account.js'
 
 test.beforeEach(async ({ page }) => {
@@ -29,15 +30,15 @@ test('manages, filters, and persists Todos', async ({ page }) => {
   await expect(page.getByText('Second task', { exact: true })).toBeVisible()
   await expect(page.getByText('2 items left')).toBeVisible()
 
-  await page.getByRole('button', { name: 'Critical', exact: true }).click()
+  await filterByPriority(page, 'Critical')
   await expect(page.getByText('First task', { exact: true })).toBeVisible()
   await expect(page.getByText('Second task', { exact: true })).toBeHidden()
 
-  await page.getByRole('button', { name: 'Normal', exact: true }).click()
+  await filterByPriority(page, 'Normal')
   await expect(page.getByText('First task', { exact: true })).toBeHidden()
   await expect(page.getByText('Second task', { exact: true })).toBeVisible()
 
-  await page.getByRole('button', { name: 'All priorities', exact: true }).click()
+  await filterByPriority(page, 'All priorities')
 
   const firstTodo = page.getByRole('checkbox', { name: 'First task' })
   await firstTodo.click()
@@ -63,6 +64,7 @@ test('manages, filters, and persists Todos', async ({ page }) => {
   ).toBeVisible()
   await expect(page.getByText('Second task', { exact: true })).toBeVisible()
 
+  await openTaskActions(page, 'Second task')
   await page.getByRole('button', { name: 'Delete Second task' }).click()
   await expect(page.getByText('Second task', { exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'Clear completed' }).click()
@@ -104,7 +106,9 @@ test('sorts tasks by creation date, oldest first by default @mock-only', async (
       new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(createdAt)),
     '2025-01-01T10:00:00.000Z',
   )
+  await openTaskActions(page, 'Oldest task')
   await expect(items.first().locator('time')).toHaveText(expectedDate)
+  await page.keyboard.press('Escape')
 
   const sort = page.getByLabel('Sort', { exact: true })
   await sort.selectOption({ label: 'Newest first' })

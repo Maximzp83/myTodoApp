@@ -18,7 +18,7 @@ const sortOptions = Object.values(TodoSort).map((value) => ({
 <template>
   <div class="todo-sort">
     <label :for="selectId">Sort</label>
-    <select :id="selectId" v-model="sort" class="todo-form__select">
+    <select :id="selectId" v-model="sort" class="todo-form__option">
       <option v-for="option in sortOptions" :key="option.value" :value="option.value">
         {{ option.label }}
       </option>

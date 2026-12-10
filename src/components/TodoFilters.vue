@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { computed, useId, useTemplateRef } from 'vue'
+import { useDropdown } from '@/composables/useDropdown'
 import { prioritiesList, TodoFilter, type TodoPriorityId } from '@/types/todo'
 
-defineProps<{
+const props = defineProps<{
   modelValue: TodoFilter
   priorityId: TodoPriorityId | null
 }>()
@@ -20,11 +22,24 @@ const filters = Object.values(TodoFilter).map((value) => ({
   value,
   label: filterLabels[value],
 }))
+
+const priorityPanelId = useId()
+const priorityMenu = useTemplateRef('priorityMenu')
+const priorityButton = useTemplateRef('priorityButton')
+const priorityDropdown = useDropdown(priorityMenu, priorityButton)
+const selectedPriority = computed(() =>
+  prioritiesList.find((priority) => priority.id === props.priorityId),
+)
+
+function choosePriority(priorityId: TodoPriorityId | null) {
+  emit('update:priorityId', priorityId)
+  priorityDropdown.close(true)
+}
 </script>
 
 <template>
   <div class="todo-filters">
-    <div class="todo-filter-group" aria-label="Filter Todos by status">
+    <div class="todo-filter-group" role="group" aria-label="Filter Todos by status">
       <button
         v-for="option in filters"
         :key="option.value"
@@ -38,27 +53,59 @@ const filters = Object.values(TodoFilter).map((value) => ({
       </button>
     </div>
 
-    <div class="todo-filter-group" aria-label="Filter Todos by priority">
+    <div ref="priorityMenu" class="dropdown" @focusout="priorityDropdown.onFocusOut">
       <button
-        class="todo-filter"
-        :class="{ 'todo-filter--selected': priorityId === null }"
+        ref="priorityButton"
+        class="todo-filter todo-filter--menu"
+        :class="{ 'todo-filter--selected': selectedPriority }"
         type="button"
-        :aria-pressed="priorityId === null"
-        @click="emit('update:priorityId', null)"
+        :aria-expanded="priorityDropdown.open.value"
+        :aria-controls="priorityDropdown.open.value ? priorityPanelId : undefined"
+        @click="priorityDropdown.toggle"
       >
-        All priorities
+        Priority
+        <span v-if="selectedPriority" class="todo-filter__value">{{ selectedPriority.label }}</span>
+        <svg
+          viewBox="0 0 24 24"
+          width="14"
+          height="14"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
       </button>
-      <button
-        v-for="priority in prioritiesList"
-        :key="priority.id"
-        class="todo-filter"
-        :class="{ 'todo-filter--selected': priorityId === priority.id }"
-        type="button"
-        :aria-pressed="priorityId === priority.id"
-        @click="emit('update:priorityId', priority.id)"
+      <div
+        v-if="priorityDropdown.open.value"
+        :id="priorityPanelId"
+        class="dropdown__panel dropdown__panel--start"
+        role="group"
+        aria-label="Filter Todos by priority"
+        tabindex="-1"
       >
-        {{ priority.label }}
-      </button>
+        <button
+          class="dropdown__item"
+          type="button"
+          :aria-pressed="priorityId === null"
+          @click="choosePriority(null)"
+        >
+          All priorities
+        </button>
+        <button
+          v-for="priority in prioritiesList"
+          :key="priority.id"
+          class="dropdown__item"
+          type="button"
+          :aria-pressed="priorityId === priority.id"
+          @click="choosePriority(priority.id)"
+        >
+          <span class="todo-priority" :data-priority-id="priority.id">{{ priority.label }}</span>
+        </button>
+      </div>
     </div>
   </div>
 </template>

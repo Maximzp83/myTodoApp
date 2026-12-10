@@ -7,6 +7,7 @@ defineProps<{
   todos: Todo[]
   categories: TodoCategory[]
   togglingIds: ReadonlySet<string>
+  showCategory: boolean
 }>()
 
 const emit = defineEmits<{
@@ -25,6 +26,7 @@ const emit = defineEmits<{
       :todo="todo"
       :categories="categories"
       :toggling="togglingIds.has(todo.id)"
+      :show-category="showCategory"
       @toggle="emit('toggle', $event)"
       @remove="emit('remove', $event)"
       @move="(id, categoryId) => emit('move', id, categoryId)"
