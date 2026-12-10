@@ -61,6 +61,7 @@ export function useTodoFilters(todos: Ref<Todo[]>, categories?: Readonly<Ref<Tod
 
   const activeCount = computed(() => categoryTodos.value.filter((todo) => !todo.completed).length)
   const hasCompleted = computed(() => categoryTodos.value.some((todo) => todo.completed))
+  const hasCategoryTodos = computed(() => categoryTodos.value.length > 0)
 
   // Tasks left in each category tab: undefined counts every task, null those without one.
   const activeCounts = computed(() => {
@@ -81,6 +82,7 @@ export function useTodoFilters(todos: Ref<Todo[]>, categories?: Readonly<Ref<Tod
     filteredTodos,
     activeCount,
     hasCompleted,
+    hasCategoryTodos,
     activeCounts,
   }
 }

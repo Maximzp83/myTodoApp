@@ -173,3 +173,30 @@ test('works on a phone with bottom navigation, a + button, and sheets', async ({
   )
   await page.screenshot({ path: testInfo.outputPath('notes-phone-dark.png'), fullPage: true })
 })
+
+test('offers a next step when the task list is empty', async ({ page }) => {
+  await expect(page.getByText('No tasks here yet.', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Add a task', exact: true }).click()
+  const input = page.getByLabel('New Todo', { exact: true })
+  await expect(input).toBeFocused()
+  await input.fill('Only task')
+  await page.getByRole('button', { name: 'Add Todo', exact: true }).click()
+  await page.getByRole('checkbox', { name: 'Only task', exact: true }).click()
+
+  await page.getByRole('button', { name: 'Active', exact: true }).click()
+  await expect(page.getByText('No tasks match these filters.', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Show all tasks', exact: true }).click()
+  await expect(page.getByRole('checkbox', { name: 'Only task', exact: true })).toBeChecked()
+  await expect(page.getByRole('button', { name: 'All', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(page.getByRole('tabpanel')).toBeFocused()
+})
+
+test('turns transitions off when the system asks for reduced motion', async ({ page }) => {
+  const addTodo = page.getByRole('button', { name: 'Add Todo', exact: true })
+  await expect(addTodo).not.toHaveCSS('transition-duration', '1e-05s')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(addTodo).toHaveCSS('transition-duration', '1e-05s')
+})

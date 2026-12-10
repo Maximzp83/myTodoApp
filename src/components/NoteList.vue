@@ -1,10 +1,15 @@
 <script setup lang="ts">
 import { nextTick, ref, useTemplateRef } from 'vue'
+import EmptyState from '@/components/EmptyState.vue'
 import { useDragReorder } from '@/composables/useDragReorder'
 import { formatNoteDate, formatRelativeNoteDate, NoteView, type Note } from '@/types/note'
 
 const props = defineProps<{ notes: Note[]; idPrefix: string; view: NoteView }>()
-const emit = defineEmits<{ open: [id: string]; reorder: [id: string, afterId: string | null] }>()
+const emit = defineEmits<{
+  open: [id: string]
+  reorder: [id: string, afterId: string | null]
+  create: []
+}>()
 
 const list = useTemplateRef<HTMLElement>('list')
 const announcement = ref('')
@@ -143,6 +148,28 @@ async function moveTo(id: string, index: number, focusId?: string) {
       </div>
     </li>
   </ul>
-  <p v-else class="empty-state">No notes in this tab yet.</p>
+  <EmptyState
+    v-else
+    title="No notes in this tab yet."
+    hint="Keep ideas, lists and plans here, and drag them into the order you need."
+    action="Write a note"
+    @action="emit('create')"
+  >
+    <template #icon>
+      <svg
+        viewBox="0 0 24 24"
+        width="24"
+        height="24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M6 3h8.5L19 7.5V21H6Z" />
+        <path d="M14 3v5h5M9 12.5h7M9 16.5h5" />
+      </svg>
+    </template>
+  </EmptyState>
   <p class="sr-only" aria-live="polite">{{ announcement }}</p>
 </template>

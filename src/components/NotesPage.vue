@@ -192,6 +192,7 @@ async function removeNote() {
           :id-prefix="noteIdPrefix"
           @open="dialogNoteId = $event"
           @reorder="notesStore.reorderNote"
+          @create="dialogNoteId = null"
         />
       </div>
     </div>

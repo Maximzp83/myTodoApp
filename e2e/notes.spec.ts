@@ -63,6 +63,13 @@ test('starts on Notes, keeps Tasks at /tasks, and sends old Notes links to the s
   }
 })
 
+test('offers a new note in an empty tab', async ({ page }) => {
+  await openNotes(page)
+  await expect(page.getByText('No notes in this tab yet.', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Write a note', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'New note' })).toBeVisible()
+})
+
 test('adds, edits, and deletes a task note in a dialog', async ({ page, stored }) => {
   await page.getByRole('link', { name: 'Tasks', exact: true }).click()
   await page.getByLabel('New Todo', { exact: true }).fill('Buy milk')

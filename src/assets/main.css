@@ -238,18 +238,11 @@ button:disabled {
   padding: var(--space-2);
 }
 
-.button:focus-visible,
-.category-tab:focus-visible,
-.category-tab__manage:focus-visible,
-.todo-filter:focus-visible,
-.app-nav__link:focus-visible,
-.todo-item__note:focus-visible,
-.note-list__item:focus-visible,
-.workspace__content:focus-visible,
-.view-switch__option:focus-visible,
-.account-menu__button:focus-visible,
-.dropdown__item:focus-visible,
-.todo-item__more:focus-visible {
+/*
+ * Every control shows the keyboard focus. :where keeps this rule weaker than any class,
+ * so text fields keep their own focus ring.
+ */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
@@ -1051,11 +1044,36 @@ button:disabled {
   text-decoration: line-through;
 }
 
+/* An empty list says why it is empty and offers the next step. */
 .empty-state {
-  margin: 0;
-  padding: var(--space-12) var(--space-6);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-10) var(--space-6);
   color: var(--color-text-muted);
   text-align: center;
+}
+
+.empty-state__icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-full);
+  color: var(--color-accent-text);
+  background: var(--color-accent-subtle);
+}
+
+.empty-state__title {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-strong);
+  font-weight: var(--weight-bold);
+}
+
+.empty-state__hint {
+  max-width: 26rem;
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
 }
 
 .todo-item__note,
@@ -1453,6 +1471,19 @@ button:disabled {
   border: 0;
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
+}
+
+/* Without movement: no transitions, and buttons do not shift when pressed. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+
+  .button:active:not(:disabled, [aria-disabled='true']) {
+    transform: none;
+  }
 }
 
 @media (max-width: 640px) {

@@ -27,6 +27,7 @@ const {
   filteredTodos,
   activeCount,
   hasCompleted,
+  hasCategoryTodos,
   activeCounts,
 } = useTodoFilters(todos, categories)
 const categoryPanelId = useId()
@@ -95,6 +96,19 @@ async function addTodo(title: string, priority: TodoPriorityId, category: string
     todoResetVersion.value += 1
     addSheetOpen.value = false
   }
+}
+
+// From the empty list: the quick add field, or its sheet on a phone.
+function startNewTodo() {
+  if (isPhone.value) addSheetOpen.value = true
+  else document.getElementById('new-todo')?.focus()
+}
+
+async function showAllTodos() {
+  filter.value = TodoFilter.All
+  priorityId.value = null
+  await nextTick()
+  document.getElementById(categoryPanelId)?.focus()
 }
 
 async function saveTodoNote(id: string, note: string) {
@@ -245,10 +259,13 @@ async function removeCategory(id: string) {
         :categories="categories"
         :toggling-ids="todoStore.togglingIds"
         :show-category="categoryId === undefined"
+        :has-hidden-todos="hasCategoryTodos"
         @toggle="todoStore.toggleTodo"
         @remove="todoStore.removeTodo"
         @move="todoStore.moveTodo"
         @open-note="noteTodoId = $event"
+        @add="startNewTodo"
+        @show-all="showAllTodos"
       />
     </div>
   </fieldset>

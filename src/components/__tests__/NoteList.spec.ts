@@ -169,9 +169,14 @@ describe('NoteList', () => {
     expect(list.classes()).toContain('note-list--cards')
   })
 
-  it('shows an empty state for a tab without notes', () => {
+  it('shows an empty state for a tab without notes that offers a new note', async () => {
     const wrapper = mount(NoteList, { props: { notes: [], idPrefix: 'n', view: NoteView.List } })
-    expect(wrapper.text()).toBe('No notes in this tab yet.')
+    expect(wrapper.find('ul').exists()).toBe(false)
+    expect(wrapper.get('.empty-state__title').text()).toBe('No notes in this tab yet.')
+    expect(wrapper.get('.empty-state__hint').text()).not.toBe('')
+
+    await wrapper.get('.empty-state button').trigger('click')
+    expect(wrapper.emitted('create')).toEqual([[]])
   })
 
   it('moves a note with the Move up and Move down buttons and announces it', async () => {
