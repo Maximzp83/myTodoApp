@@ -13,7 +13,10 @@ async function createCategory(page: Page, name: string) {
   )
 }
 
+// On a phone, quick add opens in a sheet from the round + button.
 async function addTodo(page: Page, title: string) {
+  const newTask = page.getByRole('button', { name: 'New task', exact: true })
+  if (await newTask.isVisible()) await newTask.click()
   await page.getByLabel('New Todo', { exact: true }).fill(title)
   await page.getByRole('button', { name: 'Add Todo', exact: true }).click()
   await expect(page.getByRole('checkbox', { name: title, exact: true })).toBeVisible()

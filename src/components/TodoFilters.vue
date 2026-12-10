@@ -6,6 +6,8 @@ import { prioritiesList, TodoFilter, type TodoPriorityId } from '@/types/todo'
 const props = defineProps<{
   modelValue: TodoFilter
   priorityId: TodoPriorityId | null
+  // In the phone's filter sheet the priorities are buttons in place, not a menu.
+  inSheet?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -38,7 +40,8 @@ function choosePriority(priorityId: TodoPriorityId | null) {
 </script>
 
 <template>
-  <div class="todo-filters">
+  <div class="todo-filters" :class="{ 'todo-filters--sheet': inSheet }">
+    <p v-if="inSheet" class="todo-filters__label" aria-hidden="true">Status</p>
     <div class="todo-filter-group" role="group" aria-label="Filter Todos by status">
       <button
         v-for="option in filters"
@@ -53,7 +56,32 @@ function choosePriority(priorityId: TodoPriorityId | null) {
       </button>
     </div>
 
-    <div ref="priorityMenu" class="dropdown" @focusout="priorityDropdown.onFocusOut">
+    <template v-if="inSheet">
+      <p class="todo-filters__label" aria-hidden="true">Priority</p>
+      <div class="todo-filter-group" role="group" aria-label="Filter Todos by priority">
+        <button
+          class="todo-filter"
+          :class="{ 'todo-filter--selected': priorityId === null }"
+          type="button"
+          :aria-pressed="priorityId === null"
+          @click="emit('update:priorityId', null)"
+        >
+          All priorities
+        </button>
+        <button
+          v-for="priority in prioritiesList"
+          :key="priority.id"
+          class="todo-filter"
+          :class="{ 'todo-filter--selected': priorityId === priority.id }"
+          type="button"
+          :aria-pressed="priorityId === priority.id"
+          @click="emit('update:priorityId', priority.id)"
+        >
+          <span class="todo-priority" :data-priority-id="priority.id">{{ priority.label }}</span>
+        </button>
+      </div>
+    </template>
+    <div v-else ref="priorityMenu" class="dropdown" @focusout="priorityDropdown.onFocusOut">
       <button
         ref="priorityButton"
         class="todo-filter todo-filter--menu"

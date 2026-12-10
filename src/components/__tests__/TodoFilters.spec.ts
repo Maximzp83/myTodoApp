@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import TodoFilters from '@/components/TodoFilters.vue'
 import { TodoFilter, TodoPriorityId } from '@/types/todo'
 
-function mountFilters(priorityId: TodoPriorityId | null = null) {
+function mountFilters(priorityId: TodoPriorityId | null = null, inSheet = false) {
   return mount(TodoFilters, {
-    props: { modelValue: TodoFilter.All, priorityId },
+    props: { modelValue: TodoFilter.All, priorityId, inSheet },
     attachTo: document.body,
   })
 }
@@ -43,5 +43,16 @@ describe('TodoFilters', () => {
     expect(wrapper.emitted('update:priorityId')).toEqual([[TodoPriorityId.Critical]])
     expect(wrapper.find('[aria-label="Filter Todos by priority"]').exists()).toBe(false)
     expect(document.activeElement).toBe(menuButton.element)
+  })
+
+  it('shows the priorities as buttons in the phone filter sheet', async () => {
+    const wrapper = mountFilters(TodoPriorityId.Low, true)
+    expect(wrapper.find('button[aria-expanded]').exists()).toBe(false)
+    const group = wrapper.get('[aria-label="Filter Todos by priority"]')
+    const low = group.findAll('button').find((button) => button.text() === 'Low')
+    expect(low?.attributes('aria-pressed')).toBe('true')
+
+    await group.findAll('button')[0]?.trigger('click')
+    expect(wrapper.emitted('update:priorityId')).toEqual([[null]])
   })
 })

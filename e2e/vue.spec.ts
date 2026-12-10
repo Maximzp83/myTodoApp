@@ -124,3 +124,52 @@ test('sorts tasks by creation date, oldest first by default @mock-only', async (
   await expect(items).toHaveCount(4)
   await expect(items).toContainText(['Oldest task', 'Middle task', 'Newest task', 'Fresh task'])
 })
+
+test('works on a phone with bottom navigation, a + button, and sheets', async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const sections = page.getByRole('navigation', { name: 'Sections' })
+  const sectionsBox = await sections.boundingBox()
+  expect(Math.round((sectionsBox?.y ?? 0) + (sectionsBox?.height ?? 0))).toBe(844)
+  await expect(page.getByLabel('New Todo', { exact: true })).toBeHidden()
+
+  const addSheet = page.getByRole('dialog', { name: 'New task' })
+  for (const title of ['Phone task', 'Done on the phone']) {
+    await page.getByRole('button', { name: 'New task', exact: true }).click()
+    await expect(addSheet.getByLabel('New Todo', { exact: true })).toBeFocused()
+    await addSheet.getByLabel('New Todo', { exact: true }).fill(title)
+    await addSheet.getByRole('button', { name: 'Add Todo', exact: true }).click()
+    await expect(addSheet).toBeHidden()
+    await expect(page.getByRole('checkbox', { name: title, exact: true })).toBeVisible()
+  }
+  await page.getByRole('checkbox', { name: 'Done on the phone', exact: true }).click()
+
+  await page.getByRole('button', { name: 'Filters', exact: true }).click()
+  const filterSheet = page.getByRole('dialog', { name: 'Filters' })
+  await filterSheet.getByRole('button', { name: 'Active', exact: true }).click()
+  await filterSheet.getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(filterSheet).toBeHidden()
+  await expect(page.getByRole('checkbox', { name: 'Done on the phone', exact: true })).toHaveCount(
+    0,
+  )
+  await expect(page.getByRole('checkbox', { name: 'Phone task', exact: true })).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('tasks-phone-light.png'), fullPage: true })
+
+  await page.getByRole('button', { name: 'Filters', exact: true }).click()
+  await page.keyboard.press('Escape')
+  await expect(filterSheet).toBeHidden()
+
+  await sections.getByRole('link', { name: 'Notes', exact: true }).click()
+  await expect(page).toHaveURL('/')
+  await page.getByRole('button', { name: 'New note', exact: true }).click()
+  const noteDialog = page.getByRole('dialog', { name: 'New note' })
+  await noteDialog.getByLabel('Title', { exact: true }).fill('Phone note')
+  await noteDialog.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByRole('button', { name: /^Phone note/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Enable dark theme' }).click()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  )
+  await page.screenshot({ path: testInfo.outputPath('notes-phone-dark.png'), fullPage: true })
+})

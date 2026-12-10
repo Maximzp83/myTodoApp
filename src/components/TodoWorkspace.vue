@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, ref, useId, watch } from 'vue'
+import BottomSheet from '@/components/BottomSheet.vue'
 import TodoCategoryForm from '@/components/TodoCategoryForm.vue'
 import TodoCategoryTabs from '@/components/TodoCategoryTabs.vue'
 import TodoCategoryActions from '@/components/TodoCategoryActions.vue'
@@ -10,9 +11,10 @@ import TodoList from '@/components/TodoList.vue'
 import TodoNoteDialog from '@/components/TodoNoteDialog.vue'
 import TodoSort from '@/components/TodoSort.vue'
 import TodoSummary from '@/components/TodoSummary.vue'
+import { PHONE_MEDIA_QUERY, useMediaQuery } from '@/composables/useMediaQuery'
 import { useTodoFilters } from '@/composables/useTodoFilters'
 import { useTodoStore } from '@/stores/todo'
-import { TodoFilter, type TodoPriorityId } from '@/types/todo'
+import { TodoFilter, TodoSort as TodoSortOrder, type TodoPriorityId } from '@/types/todo'
 
 defineProps<{ accountBusy: boolean; authError: string }>()
 const todoStore = useTodoStore()
@@ -28,6 +30,16 @@ const {
   activeCounts,
 } = useTodoFilters(todos, categories)
 const categoryPanelId = useId()
+// On a phone, quick add and the filters open in sheets, so that the list comes first.
+const isPhone = useMediaQuery(PHONE_MEDIA_QUERY)
+const addSheetOpen = ref(false)
+const filterSheetOpen = ref(false)
+const filtersChanged = computed(
+  () =>
+    filter.value !== TodoFilter.All ||
+    priorityId.value !== null ||
+    sort.value !== TodoSortOrder.OldestFirst,
+)
 const categoryResetVersion = ref(0)
 const todoResetVersion = ref(0)
 const categoryActionResetVersion = ref(0)
@@ -79,7 +91,10 @@ async function createCategory(name: string) {
 }
 
 async function addTodo(title: string, priority: TodoPriorityId, category: string | null) {
-  if (await todoStore.addTodo(title, priority, category)) todoResetVersion.value += 1
+  if (await todoStore.addTodo(title, priority, category)) {
+    todoResetVersion.value += 1
+    addSheetOpen.value = false
+  }
 }
 
 async function saveTodoNote(id: string, note: string) {
@@ -162,16 +177,63 @@ async function removeCategory(id: string) {
       <div class="workspace__header">
         <h2 class="workspace__title">{{ categoryPanelLabel }}</h2>
       </div>
-      <TodoForm
-        :categories="categories"
-        :default-category-id="categoryId ?? null"
-        :choose-category="categoryId === undefined"
-        :reset-version="todoResetVersion"
-        @add="addTodo"
-      />
+      <BottomSheet title="New task" :open="addSheetOpen" @close="addSheetOpen = false">
+        <TodoForm
+          :categories="categories"
+          :default-category-id="categoryId ?? null"
+          :choose-category="categoryId === undefined"
+          :reset-version="todoResetVersion"
+          @add="addTodo"
+        />
+      </BottomSheet>
+      <button
+        v-if="isPhone"
+        class="button button--primary workspace__new"
+        type="button"
+        aria-haspopup="dialog"
+        @click="addSheetOpen = true"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="22"
+          height="22"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        <span class="workspace__new-label">New task</span>
+      </button>
       <div class="todo-controls">
-        <TodoFilters v-model="filter" v-model:priority-id="priorityId" />
-        <TodoSort v-model="sort" />
+        <button
+          v-if="isPhone"
+          class="todo-filter todo-filter--menu"
+          :class="{ 'todo-filter--selected': filtersChanged }"
+          type="button"
+          aria-haspopup="dialog"
+          @click="filterSheetOpen = true"
+        >
+          Filters
+          <svg
+            viewBox="0 0 24 24"
+            width="14"
+            height="14"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M4 7h16M7 12h10M10 17h4" />
+          </svg>
+        </button>
+        <BottomSheet title="Filters" :open="filterSheetOpen" @close="filterSheetOpen = false">
+          <TodoFilters v-model="filter" v-model:priority-id="priorityId" :in-sheet="isPhone" />
+          <TodoSort v-model="sort" />
+        </BottomSheet>
         <TodoSummary
           :active-count="activeCount"
           :has-completed="hasCompleted"

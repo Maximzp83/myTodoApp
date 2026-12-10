@@ -29,7 +29,7 @@ const themeLabel = computed(() =>
 </script>
 
 <template>
-  <div class="app">
+  <div class="app" :class="{ 'app--workspace': workspaceUser }">
     <header class="topbar">
       <div class="topbar__inner">
         <div class="topbar__brand">
@@ -47,8 +47,42 @@ const themeLabel = computed(() =>
           <h1 class="topbar__title">Notivo</h1>
         </div>
         <nav v-if="workspaceUser" class="app-nav" aria-label="Sections">
-          <RouterLink class="app-nav__link" to="/">Notes</RouterLink>
-          <RouterLink class="app-nav__link" to="/tasks">Tasks</RouterLink>
+          <RouterLink class="app-nav__link" to="/">
+            <svg
+              class="app-nav__icon"
+              viewBox="0 0 24 24"
+              width="22"
+              height="22"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M6 3h8.5L19 7.5V21H6Z" />
+              <path d="M14 3v5h5M9 12.5h7M9 16.5h5" />
+            </svg>
+            Notes
+          </RouterLink>
+          <RouterLink class="app-nav__link" to="/tasks">
+            <svg
+              class="app-nav__icon"
+              viewBox="0 0 24 24"
+              width="22"
+              height="22"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="4" y="4" width="16" height="16" rx="3" />
+              <path d="m8.5 12 2.5 2.5 4.5-5" />
+            </svg>
+            Tasks
+          </RouterLink>
         </nav>
         <div class="topbar__actions">
           <button

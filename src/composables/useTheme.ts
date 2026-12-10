@@ -1,20 +1,11 @@
-import { computed, onScopeDispose, ref, watchEffect } from 'vue'
+import { computed, ref, watchEffect } from 'vue'
+import { useMediaQuery } from '@/composables/useMediaQuery'
 import { loadTheme, saveTheme, Theme } from '@/services/themeStorage'
-
-const DARK_SCHEME_QUERY = '(prefers-color-scheme: dark)'
 
 // Follows the system color scheme until the user picks a theme.
 export function useTheme() {
   const pickedTheme = ref(loadTheme())
-  const darkScheme = window.matchMedia(DARK_SCHEME_QUERY)
-  const systemPrefersDark = ref(darkScheme.matches)
-
-  function updateSystemTheme(event: MediaQueryListEvent) {
-    systemPrefersDark.value = event.matches
-  }
-
-  darkScheme.addEventListener('change', updateSystemTheme)
-  onScopeDispose(() => darkScheme.removeEventListener('change', updateSystemTheme))
+  const systemPrefersDark = useMediaQuery('(prefers-color-scheme: dark)')
 
   const theme = computed(
     () => pickedTheme.value ?? (systemPrefersDark.value ? Theme.Dark : Theme.Light),
