@@ -9,6 +9,7 @@ import {
   useTemplateRef,
   watch,
 } from 'vue'
+import { closesSelectList } from '@/composables/useDropdown'
 import {
   DEFAULT_NOTE_TAB_NAME,
   formatNoteDate,
@@ -66,6 +67,13 @@ function requestClose() {
   dialog.value?.close()
 }
 
+// Escape in the open list of the Tab select closes only that list.
+function closeOnEscape(event: KeyboardEvent) {
+  if (closesSelectList(event)) return
+  event.preventDefault()
+  requestClose()
+}
+
 function save() {
   if (changed.value && !props.busy)
     emit('save', { tabId: tabId.value, title: title.value, content: content.value })
@@ -81,7 +89,7 @@ function remove() {
     ref="dialog"
     class="note-dialog"
     :aria-labelledby="`${id}-heading`"
-    @keydown.esc.prevent="requestClose"
+    @keydown.esc="closeOnEscape"
     @cancel.prevent="requestClose"
     @close="!unmounting && emit('close')"
   >

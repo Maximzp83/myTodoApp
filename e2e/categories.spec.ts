@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 import { test, expect, login } from './fixtures/cloud.js'
 import { filterByPriority, openTaskActions } from './fixtures/tasks.js'
+import { stylesSelectLists } from './fixtures/selects.js'
 import { refresh } from './fixtures/account.js'
 
 async function createCategory(page: Page, name: string) {
@@ -479,11 +480,7 @@ test('adds a task to the tab it is added in, not to a category chosen on All tas
 })
 
 test('chooses from the styled select lists with the pointer', async ({ page }) => {
-  // Elsewhere the list is the system one, which a test cannot click.
-  test.skip(
-    !(await page.evaluate(() => CSS.supports('appearance', 'base-select'))),
-    'This browser shows the system list.',
-  )
+  test.skip(!(await stylesSelectLists(page)), 'This browser shows the system list.')
   await createCategory(page, 'Work')
   await page.getByRole('tab', { name: 'All tasks', exact: true }).click()
   const priority = page.getByLabel('Priority', { exact: true })
@@ -503,4 +500,21 @@ test('chooses from the styled select lists with the pointer', async ({ page }) =
   await page.getByRole('tab', { name: 'Work', exact: true }).click()
   const row = page.getByRole('listitem').filter({ hasText: 'Picked with the pointer' })
   await expect(row.getByText('High', { exact: true })).toBeVisible()
+})
+
+test('closes only the open list of a select on Escape, then the task menu', async ({ page }) => {
+  test.skip(!(await stylesSelectLists(page)), 'This browser shows the system list.')
+  await addTodo(page, 'Escape twice')
+  await openTaskActions(page, 'Escape twice')
+  const actions = page.getByRole('button', { name: 'Actions for Escape twice', exact: true })
+  const category = page.getByLabel('Category for Escape twice')
+  const option = category.getByRole('option', { name: 'Uncategorized', exact: true })
+  await category.click()
+  await expect(option).toBeVisible()
+
+  await page.keyboard.press('Escape')
+  await expect(option).toBeHidden()
+  await expect(actions).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('Escape')
+  await expect(actions).toHaveAttribute('aria-expanded', 'false')
 })

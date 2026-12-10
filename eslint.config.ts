@@ -27,6 +27,11 @@ export default defineConfigWithVueTs(
   {
     ...pluginPlaywright.configs['flat/recommended'],
     files: ['e2e/**/*.{test,spec}.{js,ts,jsx,tsx}'],
+    rules: {
+      ...pluginPlaywright.configs['flat/recommended'].rules,
+      // A test may skip itself where the browser lacks what it tests, such as a styled select list.
+      'playwright/no-skipped-test': ['warn', { allowConditional: true }],
+    },
   },
 
   {

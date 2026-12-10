@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { test, expect, login } from './fixtures/cloud.js'
 import { refresh } from './fixtures/account.js'
+import { stylesSelectLists } from './fixtures/selects.js'
 
 async function openNotes(page: Page) {
   await page.getByRole('link', { name: 'Notes', exact: true }).click()
@@ -68,6 +69,36 @@ test('offers a new note in an empty tab', async ({ page }) => {
   await expect(page.getByText('No notes in this tab yet.', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Write a note', exact: true }).click()
   await expect(page.getByRole('dialog', { name: 'New note' })).toBeVisible()
+})
+
+test('keeps the notes tools inside the window on narrow and wide screens', async ({ page }) => {
+  const newNote = page.getByRole('button', { name: 'New note', exact: true })
+  for (const width of [390, 641, 720, 880, 1280]) {
+    await page.setViewportSize({ width, height: 800 })
+    const box = await newNote.boundingBox()
+    expect((box?.x ?? Infinity) + (box?.width ?? 0), `at ${width}px`).toBeLessThanOrEqual(width)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `at ${width}px`).toBe(
+      width,
+    )
+  }
+})
+
+test('closes only the open list of the Tab select on Escape, then the note', async ({ page }) => {
+  test.skip(!(await stylesSelectLists(page)), 'This browser shows the system list.')
+  await createTab(page, 'Ideas')
+  await createNote(page, 'Plan', 'Steps')
+  await page.getByRole('button', { name: /^Plan/ }).click()
+  const dialog = page.getByRole('dialog', { name: 'Plan' })
+  const tab = dialog.getByLabel('Tab', { exact: true })
+  const option = tab.getByRole('option', { name: 'General', exact: true })
+  await tab.click()
+  await expect(option).toBeVisible()
+
+  await page.keyboard.press('Escape')
+  await expect(option).toBeHidden()
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
 })
 
 test('adds, edits, and deletes a task note in a dialog', async ({ page, stored }) => {

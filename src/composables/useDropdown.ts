@@ -3,6 +3,21 @@ import { onScopeDispose, ref, watch, type ShallowRef } from 'vue'
 type ElementRef = Readonly<ShallowRef<HTMLElement | null>>
 
 /**
+ * Whether an Escape key press closes the open list of a select. The browser closes that list
+ * itself, and a menu or dialog around the select should stay open.
+ */
+export function closesSelectList(event: KeyboardEvent) {
+  const select = event.target instanceof Element ? event.target.closest('select') : null
+  if (!select) return false
+  try {
+    return select.matches(':open')
+  } catch {
+    // A browser without :open shows the system list, which keeps Escape to itself.
+    return false
+  }
+}
+
+/**
  * A button that shows a panel below it, such as a menu. The panel closes on Escape, which
  * returns focus to the button, on a click outside the root element, and when focus moves
  * to another part of the page.
@@ -28,7 +43,7 @@ export function useDropdown(root: ElementRef, trigger: ElementRef) {
   }
 
   function closeOnEscape(event: KeyboardEvent) {
-    if (event.key !== 'Escape') return
+    if (event.key !== 'Escape' || closesSelectList(event)) return
     event.preventDefault()
     close(true)
   }
