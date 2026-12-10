@@ -254,6 +254,7 @@ button:disabled {
 .todo-item__note:focus-visible,
 .note-list__item:focus-visible,
 .workspace__content:focus-visible,
+.view-switch__option:focus-visible,
 .account-menu__button:focus-visible,
 .account-menu__item:focus-visible {
   outline: 2px solid var(--color-focus);
@@ -393,8 +394,13 @@ button:disabled {
   opacity: 0.45;
 }
 
+/*
+ * Clips a dragged note at the edge of the main area, so that it does not make the page
+ * longer or wider while the page scrolls under it.
+ */
 .app-main {
   max-width: var(--layout-width);
+  overflow: clip;
   margin: 0 auto;
   padding: var(--space-6);
 }
@@ -431,6 +437,41 @@ button:disabled {
   padding: var(--space-5) var(--space-6);
 }
 
+.workspace__tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.view-switch {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.view-switch__option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: var(--space-2);
+  color: var(--color-text-muted);
+  background: transparent;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+.view-switch__option:hover {
+  color: var(--color-text);
+  background: var(--color-surface-hover);
+}
+
+.view-switch__option[aria-pressed='true'] {
+  color: var(--color-accent-soft-text);
+  background: var(--color-accent-soft);
+}
+
 .workspace__title {
   min-width: 0;
   margin: 0;
@@ -440,13 +481,8 @@ button:disabled {
   letter-spacing: -0.01em;
 }
 
-/*
- * Clips a dragged note at the edge, so that it does not make the page longer while the
- * page scrolls under it. The top padding leaves room for the drop line above the first note.
- */
 .workspace__body {
-  overflow: clip;
-  padding: var(--space-2) var(--space-6) var(--space-6);
+  padding: 0 var(--space-6) var(--space-6);
 }
 
 .auth-panel {
@@ -942,8 +978,8 @@ button:disabled {
 }
 
 .note-dialog {
-  width: 90%;
-  height: 94%;
+  width: min(45rem, 100% - 2 * var(--space-4));
+  max-height: calc(100% - 2 * var(--space-4));
   border: 1px solid var(--color-border-card);
   border-radius: var(--radius-lg);
   padding: var(--space-6);
@@ -1007,12 +1043,15 @@ button:disabled {
 }
 
 .note-list__item {
-  display: flex;
+  display: grid;
   width: 100%;
   min-width: 0;
+  grid-template-areas:
+    'title date'
+    'preview preview';
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-1) var(--space-4);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-md);
   padding: var(--space-3) var(--space-4);
@@ -1029,6 +1068,7 @@ button:disabled {
 .note-list__title {
   min-width: 0;
   max-width: 100%;
+  grid-area: title;
   overflow: hidden;
   font-weight: var(--weight-bold);
   text-overflow: ellipsis;
@@ -1042,9 +1082,21 @@ button:disabled {
 }
 
 .note-list__date {
-  flex: none;
+  grid-area: date;
   color: var(--color-text-muted);
   font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.note-list__preview {
+  display: -webkit-box;
+  grid-area: preview;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .note-list__row {
@@ -1106,6 +1158,76 @@ button:disabled {
 
 .note-list__row--drop-after::after {
   bottom: calc((var(--note-list-gap) + var(--drop-line)) / -2);
+}
+
+/* Cards: the same list as a grid that reads left to right, then top to bottom. */
+.note-list--cards {
+  --note-list-gap: var(--space-4);
+
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+}
+
+.note-list--cards .note-list__row {
+  display: block;
+}
+
+.note-list--cards .note-list__item {
+  height: 100%;
+  min-height: 9.5rem;
+  grid-template-areas:
+    'title'
+    'preview'
+    'date';
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  align-items: start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+
+/* Two lines of title, clear of the drag handle in the corner. */
+.note-list--cards .note-list__title {
+  display: -webkit-box;
+  margin-right: 1.75rem;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.note-list--cards .note-list__preview {
+  -webkit-line-clamp: 4;
+}
+
+.note-list--cards .note-list__date {
+  align-self: end;
+}
+
+.note-list--cards .note-list__handle {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  z-index: 1;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+/* Between cards the drop line stands upright in the gap. */
+.note-list--cards .note-list__row--drop-before::before,
+.note-list--cards .note-list__row--drop-after::after {
+  top: 0;
+  bottom: 0;
+  width: var(--drop-line);
+  height: auto;
+}
+
+.note-list--cards .note-list__row--drop-before::before {
+  right: auto;
+  left: calc((var(--note-list-gap) + var(--drop-line)) / -2);
+}
+
+.note-list--cards .note-list__row--drop-after::after {
+  right: calc((var(--note-list-gap) + var(--drop-line)) / -2);
+  left: auto;
 }
 
 .note-list__move {
@@ -1208,7 +1330,7 @@ button:disabled {
   }
 
   .workspace__body {
-    padding: var(--space-2) var(--space-4) var(--space-4);
+    padding: 0 var(--space-4) var(--space-4);
   }
 
   .todo-form {
@@ -1217,9 +1339,17 @@ button:disabled {
     padding: 0 var(--space-4) var(--space-4);
   }
 
-  .note-list__item {
-    flex-direction: column;
-    gap: var(--space-1);
+  /* The view switch keeps its icons; the names stay for screen readers. */
+  .view-switch__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
   }
 
   .todo-form__category .todo-form__select {

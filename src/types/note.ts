@@ -41,3 +41,28 @@ const noteDateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' 
 export function formatNoteDate(createdAt: string) {
   return noteDateFormat.format(new Date(createdAt))
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+function startOfDay(date: Date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+}
+
+// Counts calendar days in local time: "today", "yesterday", "3 days ago", "last week",
+// "2 months ago", "last year".
+export function formatRelativeNoteDate(createdAt: string, now = new Date(), locale?: string) {
+  const format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
+  const days = Math.max(0, Math.round((startOfDay(now) - startOfDay(new Date(createdAt))) / DAY_MS))
+  if (days < 7) return format.format(-days, 'day')
+  if (days < 30) return format.format(-Math.floor(days / 7), 'week')
+  if (days < 365) return format.format(-Math.floor(days / 30), 'month')
+  return format.format(-Math.floor(days / 365), 'year')
+}
+
+// How the notes of a tab are shown; the choice is remembered on the device.
+export const NoteView = {
+  List: 'list',
+  Cards: 'cards',
+} as const
+
+export type NoteView = (typeof NoteView)[keyof typeof NoteView]

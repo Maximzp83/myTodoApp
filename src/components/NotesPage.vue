@@ -6,7 +6,9 @@ import NoteList from '@/components/NoteList.vue'
 import NoteTabActions from '@/components/NoteTabActions.vue'
 import NoteTabForm from '@/components/NoteTabForm.vue'
 import NoteTabs from '@/components/NoteTabs.vue'
+import NoteViewSwitch from '@/components/NoteViewSwitch.vue'
 import { useActiveNoteTab } from '@/composables/useActiveNoteTab'
+import { useNoteView } from '@/composables/useNoteView'
 import { useUnsavedChanges } from '@/composables/useUnsavedChanges'
 import { useNotesStore } from '@/stores/notes'
 import { DEFAULT_NOTE_TAB_NAME, type NoteDraft } from '@/types/note'
@@ -15,6 +17,7 @@ defineProps<{ accountBusy: boolean; authError: string }>()
 const notesStore = useNotesStore()
 const { tabs, notes } = storeToRefs(notesStore)
 const { activeTabId, tabNotes, tabCounts } = useActiveNoteTab(tabs, notes)
+const noteView = useNoteView()
 const panelId = useId()
 const noteIdPrefix = useId()
 const newNoteButton = useTemplateRef('newNoteButton')
@@ -158,18 +161,22 @@ async function removeNote() {
     >
       <div class="workspace__header">
         <h2 class="workspace__title">{{ activeTabName }}</h2>
-        <button
-          ref="newNoteButton"
-          class="button button--primary"
-          type="button"
-          @click="dialogNoteId = null"
-        >
-          New note
-        </button>
+        <div class="workspace__tools">
+          <NoteViewSwitch v-model="noteView" />
+          <button
+            ref="newNoteButton"
+            class="button button--primary"
+            type="button"
+            @click="dialogNoteId = null"
+          >
+            New note
+          </button>
+        </div>
       </div>
       <div class="workspace__body">
         <NoteList
           :notes="tabNotes"
+          :view="noteView"
           :id-prefix="noteIdPrefix"
           @open="dialogNoteId = $event"
           @reorder="notesStore.reorderNote"

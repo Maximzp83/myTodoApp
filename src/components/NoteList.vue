@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { nextTick, ref, useTemplateRef } from 'vue'
 import { useDragReorder } from '@/composables/useDragReorder'
-import { formatNoteDate, type Note } from '@/types/note'
+import { formatNoteDate, formatRelativeNoteDate, NoteView, type Note } from '@/types/note'
 
-const props = defineProps<{ notes: Note[]; idPrefix: string }>()
+const props = defineProps<{ notes: Note[]; idPrefix: string; view: NoteView }>()
 const emit = defineEmits<{ open: [id: string]; reorder: [id: string, afterId: string | null] }>()
 
 const list = useTemplateRef<HTMLElement>('list')
@@ -15,6 +15,18 @@ const { draggingId, offset, dropTarget, start, move, finish, cancel } = useDragR
 
 function noteTitle(note: Note) {
   return note.title || 'Untitled note'
+}
+
+// The start of the content as one paragraph; CSS shows the first lines of it.
+function notePreview(note: Note) {
+  return note.content.replace(/\s+/g, ' ').trim().slice(0, 240)
+}
+
+// The button is named by the title alone; the preview and the date describe it.
+function noteDescription(note: Note) {
+  const ids = [`${props.idPrefix}-${note.id}-date`]
+  if (notePreview(note)) ids.unshift(`${props.idPrefix}-${note.id}-preview`)
+  return ids.join(' ')
 }
 
 // Moves a note to the given index of this list; the note then follows the one before it.
@@ -34,7 +46,13 @@ async function moveTo(id: string, index: number, focusId?: string) {
 </script>
 
 <template>
-  <ul v-if="notes.length > 0" ref="list" class="note-list" aria-label="Notes">
+  <ul
+    v-if="notes.length > 0"
+    ref="list"
+    class="note-list"
+    :class="{ 'note-list--cards': view === NoteView.Cards }"
+    aria-label="Notes"
+  >
     <li
       v-for="(note, index) in notes"
       :key="note.id"
@@ -44,7 +62,11 @@ async function moveTo(id: string, index: number, focusId?: string) {
         'note-list__row--drop-before': dropTarget?.id === note.id && dropTarget.edge === 'before',
         'note-list__row--drop-after': dropTarget?.id === note.id && dropTarget.edge === 'after',
       }"
-      :style="draggingId === note.id ? { transform: `translateY(${offset}px)` } : undefined"
+      :style="
+        draggingId === note.id
+          ? { transform: `translate(${offset.x}px, ${offset.y}px)` }
+          : undefined
+      "
       :data-reorder-id="note.id"
     >
       <span
@@ -69,13 +91,31 @@ async function moveTo(id: string, index: number, focusId?: string) {
         :id="`${idPrefix}-${note.id}`"
         class="note-list__item"
         type="button"
+        :aria-labelledby="`${idPrefix}-${note.id}-title`"
+        :aria-describedby="noteDescription(note)"
         @click="emit('open', note.id)"
       >
-        <span class="note-list__title" :class="{ 'note-list__title--empty': !note.title }">
+        <span
+          :id="`${idPrefix}-${note.id}-title`"
+          class="note-list__title"
+          :class="{ 'note-list__title--empty': !note.title }"
+        >
           {{ noteTitle(note) }}
         </span>
-        <time class="note-list__date" :datetime="note.createdAt">
-          {{ formatNoteDate(note.createdAt) }}
+        <span
+          v-if="notePreview(note)"
+          :id="`${idPrefix}-${note.id}-preview`"
+          class="note-list__preview"
+        >
+          {{ notePreview(note) }}
+        </span>
+        <time
+          :id="`${idPrefix}-${note.id}-date`"
+          class="note-list__date"
+          :datetime="note.createdAt"
+          :title="formatNoteDate(note.createdAt)"
+        >
+          {{ formatRelativeNoteDate(note.createdAt) }}
         </time>
       </button>
       <!-- For keyboard and screen reader users; visible only while one of them has focus. -->

@@ -21,10 +21,23 @@ function scrollStep(clientY: number) {
   return 0
 }
 
+// Whether some rows stand side by side, as cards in a grid do, rather than in one column.
+function sideBySide(rows: HTMLElement[]) {
+  let previousTop: number | null = null
+  for (const row of rows) {
+    const top = row.getBoundingClientRect().top
+    if (previousTop !== null && Math.abs(top - previousTop) < 1) return true
+    previousTop = top
+  }
+  return false
+}
+
 /**
  * Reorders the rows of a list by dragging a handle. Rows are the list's children with a
  * `data-reorder-id` attribute. Pointer events cover mouse, touch, and pen. The dragged row
  * follows the pointer while the other rows stay in place; Escape cancels the drag.
+ * In one column the row moves only up and down. In a grid it follows the pointer both
+ * ways, and the order reads left to right, then top to bottom.
  * Holding the pointer near the top or bottom of the window scrolls the page.
  */
 export function useDragReorder(
@@ -32,11 +45,14 @@ export function useDragReorder(
   onDrop: (id: string, index: number) => void,
 ) {
   const draggingId = ref<string | null>(null)
-  const offset = ref(0)
+  const offset = ref({ x: 0, y: 0 })
   const dropTarget = ref<DropTarget | null>(null)
   // The pointer's latest position in the window and its start position in the page.
+  let pointerX = 0
   let pointerY = 0
+  let startX = 0
   let startPageY = 0
+  let inGrid = false
   let startIndex = -1
   let dropIndex = -1
   let scrollFrame = 0
@@ -51,7 +67,7 @@ export function useDragReorder(
   function stop() {
     draggingId.value = null
     dropTarget.value = null
-    offset.value = 0
+    offset.value = { x: 0, y: 0 }
     window.cancelAnimationFrame(scrollFrame)
     scrollFrame = 0
     window.removeEventListener('keydown', cancelOnEscape)
@@ -70,9 +86,13 @@ export function useDragReorder(
     // Keeps the page from selecting text or scrolling, and sends the next events to the handle.
     event.preventDefault()
     event.currentTarget.setPointerCapture(event.pointerId)
+    pointerX = event.clientX
     pointerY = event.clientY
+    startX = event.clientX
     startPageY = event.clientY + window.scrollY
-    startIndex = rows().findIndex((row) => row.dataset.reorderId === id)
+    const allRows = rows()
+    inGrid = sideBySide(allRows)
+    startIndex = allRows.findIndex((row) => row.dataset.reorderId === id)
     dropIndex = startIndex
     draggingId.value = id
     window.addEventListener('keydown', cancelOnEscape)
@@ -80,17 +100,23 @@ export function useDragReorder(
     window.addEventListener('scroll', update, { passive: true })
   }
 
+  // Whether a row comes before the place under the pointer.
+  function isBeforePointer(row: HTMLElement) {
+    const rect = row.getBoundingClientRect()
+    if (!inGrid) return rect.top + rect.height / 2 < pointerY
+    return (
+      rect.bottom <= pointerY || (rect.top <= pointerY && rect.left + rect.width / 2 < pointerX)
+    )
+  }
+
   function update() {
     const id = draggingId.value
     if (id === null) return
     // The row scrolls with the page, so its offset includes how far the page has scrolled.
-    offset.value = pointerY + window.scrollY - startPageY
-    // The other rows do not move during the drag, so their midpoints give the drop index.
+    offset.value = { x: inGrid ? pointerX - startX : 0, y: pointerY + window.scrollY - startPageY }
+    // The other rows do not move during the drag, so their places give the drop index.
     const others = rows().filter((row) => row.dataset.reorderId !== id)
-    dropIndex = others.filter((row) => {
-      const rect = row.getBoundingClientRect()
-      return rect.top + rect.height / 2 < pointerY
-    }).length
+    dropIndex = others.filter(isBeforePointer).length
     const before = others[dropIndex]?.dataset.reorderId
     const last = others[others.length - 1]?.dataset.reorderId
     if (dropIndex === startIndex) dropTarget.value = null
@@ -112,6 +138,7 @@ export function useDragReorder(
 
   function move(event: PointerEvent) {
     if (draggingId.value === null) return
+    pointerX = event.clientX
     pointerY = event.clientY
     update()
     if (scrollFrame === 0 && scrollStep(pointerY) !== 0)

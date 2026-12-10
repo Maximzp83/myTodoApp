@@ -2,7 +2,7 @@ import { mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import NoteList from '@/components/NoteList.vue'
-import { formatNoteDate, type Note } from '@/types/note'
+import { formatNoteDate, formatRelativeNoteDate, NoteView, type Note } from '@/types/note'
 
 const titled: Note = {
   id: 'note-1',
@@ -24,7 +24,7 @@ function threeNotes() {
 }
 
 // Mounts the list with a parent that applies each reorder, as the notes page does.
-function mountReorderable(notes: Note[]) {
+function mountReorderable(notes: Note[], view: NoteView = NoteView.List) {
   const reorders: [string, string | null][] = []
   let current = notes
   const wrapper: VueWrapper = mount(NoteList, {
@@ -32,6 +32,7 @@ function mountReorderable(notes: Note[]) {
     props: {
       notes,
       idPrefix: 'n',
+      view,
       onReorder(id: string, afterId: string | null) {
         reorders.push([id, afterId])
         const others = current.filter((note) => note.id !== id)
@@ -58,6 +59,20 @@ async function pointer(
 ) {
   target?.element.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, ...init }))
   await nextTick()
+}
+
+// Cards of 100 by 80px in two columns with 10px gaps: index 0 and 1 share the first row.
+function stubCards(wrapper: VueWrapper) {
+  wrapper.findAll('li').forEach((row, index) => {
+    vi.spyOn(row.element, 'getBoundingClientRect').mockImplementation(() =>
+      DOMRect.fromRect({
+        x: (index % 2) * 110,
+        y: Math.floor(index / 2) * 90,
+        width: 100,
+        height: 80,
+      }),
+    )
+  })
 }
 
 // Rows are 40px high, 50px apart in the page, and move up as the page scrolls.
@@ -106,27 +121,56 @@ beforeAll(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
   document.body.innerHTML = ''
 })
 
 describe('NoteList', () => {
-  it('shows titles or a placeholder with the local creation date', async () => {
-    const wrapper = mount(NoteList, { props: { notes: [titled, untitled], idPrefix: 'n' } })
+  it('shows titles or a placeholder with how long ago each note was created', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 9, 16, 9))
+    const wrapper = mount(NoteList, {
+      props: { notes: [titled, untitled], idPrefix: 'n', view: NoteView.List },
+    })
     const items = wrapper.findAll('.note-list__item')
     expect(items[0]?.attributes('id')).toBe('n-note-1')
     expect(items[0]?.get('.note-list__title').text()).toBe('Groceries')
     expect(items[1]?.get('.note-list__title').text()).toBe('Untitled note')
     const date = items[0]?.get('time')
     expect(date?.attributes('datetime')).toBe(titled.createdAt)
-    expect(date?.text()).toBe(formatNoteDate(titled.createdAt))
+    expect(date?.attributes('title')).toBe(formatNoteDate(titled.createdAt))
+    expect(date?.text()).toBe(formatRelativeNoteDate(titled.createdAt, new Date(2026, 9, 16, 9)))
     await items[1]?.trigger('click')
     expect(wrapper.emitted('open')).toEqual([['note-2']])
   })
 
+  it('previews the content as one paragraph and names each note by its title', () => {
+    const note = { ...titled, content: '  Milk\n\n  bread   and eggs ' }
+    const empty = { ...titled, id: 'note-3', content: '   ' }
+    const wrapper = mount(NoteList, {
+      props: { notes: [note, empty], idPrefix: 'n', view: NoteView.List },
+    })
+    const [item, emptyItem] = wrapper.findAll('.note-list__item')
+    expect(item?.get('.note-list__preview').text()).toBe('Milk bread and eggs')
+    expect(item?.attributes('aria-labelledby')).toBe('n-note-1-title')
+    expect(item?.attributes('aria-describedby')).toBe('n-note-1-preview n-note-1-date')
+    expect(emptyItem?.find('.note-list__preview').exists()).toBe(false)
+    expect(emptyItem?.attributes('aria-describedby')).toBe('n-note-3-date')
+  })
+
+  it('shows the same list as cards', () => {
+    const wrapper = mount(NoteList, {
+      props: { notes: [titled], idPrefix: 'n', view: NoteView.Cards },
+    })
+    const list = wrapper.get('ul')
+    expect(list.attributes('aria-label')).toBe('Notes')
+    expect(list.classes()).toContain('note-list--cards')
+  })
+
   it('shows an empty state for a tab without notes', () => {
-    const wrapper = mount(NoteList, { props: { notes: [], idPrefix: 'n' } })
+    const wrapper = mount(NoteList, { props: { notes: [], idPrefix: 'n', view: NoteView.List } })
     expect(wrapper.text()).toBe('No notes in this tab yet.')
   })
 
@@ -165,12 +209,37 @@ describe('NoteList', () => {
     await pointer(handle, 'pointerdown', { button: 0, clientY: 120 })
     await pointer(handle, 'pointermove', { clientY: 10 })
     expect(rows()[2]?.classes()).toContain('note-list__row--dragging')
-    expect(rows()[2]?.attributes('style')).toContain('translateY(-110px)')
+    expect(rows()[2]?.attributes('style')).toContain('translate(0px, -110px)')
     expect(rows()[0]?.classes()).toContain('note-list__row--drop-before')
     await pointer(handle, 'pointerup', { clientY: 10 })
 
     expect(reorders).toEqual([['gamma', null]])
     expect(rows()[0]?.classes()).not.toContain('note-list__row--drop-before')
+  })
+
+  it('drops a dragged card in reading order and moves it both ways', async () => {
+    const notes = ['Alpha', 'Beta', 'Gamma', 'Delta'].map((title, index) => ({
+      ...titled,
+      id: title.toLowerCase(),
+      title,
+      position: index + 1,
+    }))
+    const { wrapper, reorders } = mountReorderable(notes, NoteView.Cards)
+    stubCards(wrapper)
+    const handle = wrapper.findAll('.note-list__handle')[3]
+    const rows = () => wrapper.findAll('li')
+
+    // Delta, last in the second row, goes over the left half of Beta in the first row.
+    await pointer(handle, 'pointerdown', { button: 0, clientX: 190, clientY: 120 })
+    await pointer(handle, 'pointermove', { clientX: 130, clientY: 10 })
+    expect(rows()[3]?.attributes('style')).toContain('translate(-60px, -110px)')
+    expect(rows()[1]?.classes()).toContain('note-list__row--drop-before')
+    // Over the right half of Beta it would follow Beta.
+    await pointer(handle, 'pointermove', { clientX: 180, clientY: 10 })
+    expect(rows()[2]?.classes()).toContain('note-list__row--drop-before')
+    await pointer(handle, 'pointerup', { clientX: 130, clientY: 10 })
+
+    expect(reorders).toEqual([['delta', 'alpha']])
   })
 
   it('scrolls the page while a dragged note is held near the window edge', async () => {
@@ -187,13 +256,13 @@ describe('NoteList', () => {
     vi.stubGlobal('scrollY', 10)
     window.dispatchEvent(new Event('scroll'))
     await nextTick()
-    expect(rows()[0]?.attributes('style')).toContain('translateY(50px)')
+    expect(rows()[0]?.attributes('style')).toContain('translate(0px, 50px)')
     vi.stubGlobal('scrollY', 0)
     await pointer(handle, 'pointermove', { clientY: 115 })
     expect(page.pendingFrames()).toBe(1)
     await page.runFrame()
     expect(page.scrollBy).toHaveBeenLastCalledWith(0, 17)
-    expect(rows()[0]?.attributes('style')).toContain('translateY(112px)')
+    expect(rows()[0]?.attributes('style')).toContain('translate(0px, 112px)')
     await page.runFrame()
     await page.runFrame()
     // The fourth frame finds the end of the page and stops scrolling.
@@ -201,7 +270,7 @@ describe('NoteList', () => {
     expect(window.scrollY).toBe(40)
     expect(page.scrollBy).toHaveBeenCalledTimes(4)
     expect(page.pendingFrames()).toBe(0)
-    expect(rows()[0]?.attributes('style')).toContain('translateY(135px)')
+    expect(rows()[0]?.attributes('style')).toContain('translate(0px, 135px)')
     expect(rows()[2]?.classes()).toContain('note-list__row--drop-after')
 
     await pointer(handle, 'pointermove', { clientY: 5 })
