@@ -902,8 +902,10 @@ button:disabled {
   transition: opacity 120ms ease;
 }
 
+/* On hover or keyboard focus, not on any focus: a closed menu returns focus to the button, which
+  would then stay visible after the mouse left. */
 .category-tab-wrap:hover .category-tab__manage,
-.category-tab-wrap:focus-within .category-tab__manage,
+.category-tab-wrap:has(:focus-visible) .category-tab__manage,
 .category-tab__manage[aria-expanded='true'] {
   opacity: 1;
   pointer-events: auto;

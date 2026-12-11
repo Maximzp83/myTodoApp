@@ -361,6 +361,10 @@ test('reveals category actions through the hover pencil, keyboard, and touch', a
   await expect(edit).toBeFocused()
   await pencil.click()
   await expect(edit).toHaveCount(0)
+  // Focused by the click, the button still hides once the mouse leaves.
+  await expect(pencil).toBeFocused()
+  await page.mouse.move(0, 0)
+  await expect(pencil).toHaveCSS('opacity', '0')
   await openCategoryActions(page, 'Personal')
   await expect(page.getByRole('tab', { name: 'Personal', exact: true })).toHaveAttribute(
     'aria-selected',
