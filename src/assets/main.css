@@ -21,7 +21,8 @@
   /* Text */
   --color-text-strong: #0f172a;
   --color-text: #1e293b;
-  --color-text-muted: #64748b;
+  /* Dark enough for 4.5:1 on the sky at the top of the page, not only on white. */
+  --color-text-muted: #536177;
   /* At least 3:1 on the light surfaces, as icons need; lighter than the muted text. */
   --color-text-subtle: #7e8ea4;
 
@@ -33,6 +34,10 @@
   --color-accent-subtle: #eef2ff;
   --color-accent-soft: #e0e7ff;
   --color-accent-soft-text: #3730a3;
+  --color-tab-selected: var(--color-accent);
+  --color-tab-selected-text: #fff;
+  --color-sky-top: #d5dbff;
+  --color-sky-middle: #e6e9ff;
   --color-accent-muted: #c7d2fe;
   --color-focus: #6366f1;
   --color-focus-ring: rgb(99 102 241 / 16%);
@@ -95,15 +100,8 @@
   /* The shape of a check, as a mask: it takes the color of the background under it. */
   --check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
 
-  /* A soft glow behind the page: the accent at the top right, a rose at the bottom left. */
-  --glow-accent: color-mix(in srgb, var(--color-accent) 12%, transparent);
-  --glow-rose: color-mix(in srgb, #ec4899 7%, transparent);
-
   color: var(--color-text);
-  background:
-    radial-gradient(52rem 30rem at 100% 0%, var(--glow-accent), transparent 70%),
-    radial-gradient(44rem 26rem at 0% 100%, var(--glow-rose), transparent 70%), var(--color-bg);
-  background-attachment: fixed;
+  background: var(--color-bg);
   font-family: var(--font-sans);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -137,6 +135,10 @@
   --color-accent-subtle: #312e81;
   --color-accent-soft: #3730a3;
   --color-accent-soft-text: #e0e7ff;
+  --color-tab-selected: var(--color-accent-soft);
+  --color-tab-selected-text: var(--color-accent-soft-text);
+  --color-sky-top: #2d2875;
+  --color-sky-middle: #1d1c4a;
   --color-accent-muted: #4f46e5;
   --color-focus: #818cf8;
   --color-focus-ring: rgb(129 140 248 / 24%);
@@ -160,6 +162,18 @@
 
 * {
   box-sizing: border-box;
+}
+
+/* A sky at the top of the window: the accent fades into the background over 40rem, and stays
+  while the page scrolls. A fixed layer behind the page, not a fixed background, which iOS ignores. */
+body::before {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 40rem;
+  background: linear-gradient(var(--color-sky-top), var(--color-sky-middle) 35%, var(--color-bg));
+  content: '';
+  pointer-events: none;
 }
 
 body {
@@ -1074,6 +1088,11 @@ button:disabled {
   pointer-events: auto;
 }
 
+/* On the fill of the selected tab; its hover keeps the colors below. */
+.category-tab-wrap:has([aria-selected='true']) .category-tab__manage:not(:hover) {
+  color: var(--color-tab-selected-text);
+}
+
 .category-tab__manage:hover {
   color: var(--color-accent-soft-text);
   background: var(--color-accent-muted);
@@ -1144,9 +1163,11 @@ button:disabled {
   background: var(--color-surface-hover);
 }
 
+/* A solid fill: a pale one would melt into the sky at the top of the page. */
 .category-tab[aria-selected='true'] {
-  color: var(--color-accent-soft-text);
-  background: var(--color-accent-soft);
+  border-color: transparent;
+  color: var(--color-tab-selected-text);
+  background: var(--color-tab-selected);
 }
 
 /* On the hover background the muted color is too light to read. */
@@ -1969,6 +1990,13 @@ button:disabled {
   border: 0;
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
+}
+
+/* A plain page for those who ask the system for more contrast. */
+@media (prefers-contrast: more) {
+  body::before {
+    display: none;
+  }
 }
 
 /* Without movement: no transitions, and buttons do not shift when pressed. */

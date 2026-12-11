@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { test, expect, login } from './fixtures/cloud.js'
 import { filterByPriority, openTaskActions } from './fixtures/tasks.js'
 import { stylesSelectLists } from './fixtures/selects.js'
@@ -26,6 +26,23 @@ async function addTodo(page: Page, title: string) {
 async function openCategoryActions(page: Page, name: string) {
   await page.getByRole('tab', { name, exact: true }).hover()
   await page.getByRole('button', { name: `Manage category ${name}`, exact: true }).click()
+}
+
+// The contrast ratio of two CSS colors in rgb() form, as WCAG defines it.
+function contrast(first: string, second: string) {
+  const luminance = (color: string) => {
+    const [r = 0, g = 0, b = 0] = (color.match(/[\d.]+/g) ?? []).slice(0, 3).map((channel) => {
+      const value = Number(channel) / 255
+      return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const [lighter = 0, darker = 0] = [luminance(first), luminance(second)].sort((a, b) => b - a)
+  return (lighter + 0.05) / (darker + 0.05)
+}
+
+function cssColor(locator: Locator, property: 'color' | 'backgroundColor') {
+  return locator.evaluate((element, name) => getComputedStyle(element)[name], property)
 }
 
 test.beforeEach(async ({ page }) => {
@@ -407,6 +424,38 @@ test('reveals category actions through the hover pencil, keyboard, and touch', a
   } finally {
     await touchContext.close()
   }
+})
+
+test('keeps the sidebar readable on the sky at the top of the page', async ({ page }) => {
+  await createCategory(page, 'Work')
+  const selected = page.getByRole('tab', { name: 'Work', exact: true })
+  const other = page.getByRole('tab', { name: 'All tasks', exact: true })
+  // The top of the sky, where it is darkest in the light theme and lightest in the dark one.
+  const sky = () =>
+    page.evaluate(() => {
+      const probe = document.createElement('div')
+      probe.style.color = 'var(--color-sky-top)'
+      document.body.append(probe)
+      const color = getComputedStyle(probe).color
+      probe.remove()
+      return color
+    })
+
+  expect(contrast(await cssColor(other, 'color'), await sky())).toBeGreaterThanOrEqual(4.5)
+  expect(
+    contrast(await cssColor(selected, 'color'), await cssColor(selected, 'backgroundColor')),
+  ).toBeGreaterThanOrEqual(4.5)
+  // A selected tab stands out from the sky as much as WCAG asks of a control's state.
+  expect(contrast(await cssColor(selected, 'backgroundColor'), await sky())).toBeGreaterThanOrEqual(
+    3,
+  )
+
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  expect(contrast(await cssColor(other, 'color'), await sky())).toBeGreaterThanOrEqual(4.5)
+  expect(
+    contrast(await cssColor(selected, 'color'), await cssColor(selected, 'backgroundColor')),
+  ).toBeGreaterThanOrEqual(4.5)
 })
 
 test('supports keyboard tabs and mobile layouts in both themes', async ({ page }, testInfo) => {

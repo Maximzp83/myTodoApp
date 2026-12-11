@@ -221,6 +221,23 @@ test('opens dialogs without motion when the system asks for reduced motion', asy
   expect(await animation()).toBe('none')
 })
 
+test('keeps the sky at the top of the window while the page scrolls', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 400 })
+  for (const title of ['One', 'Two', 'Three', 'Four', 'Five', 'Six']) {
+    await page.getByLabel('New Todo', { exact: true }).fill(title)
+    await page.getByRole('button', { name: 'Add Todo', exact: true }).click()
+    await expect(page.getByRole('checkbox', { name: title, exact: true })).toBeVisible()
+  }
+  // A pixel of the empty margin left of the page, near the top of the window and lower down.
+  const pixel = (y: number) => page.screenshot({ clip: { x: 20, y, width: 1, height: 1 } })
+  const top = await pixel(100)
+  expect(top.equals(await pixel(380))).toBe(false)
+
+  await page.evaluate(() => window.scrollTo(0, 150))
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(150)
+  expect((await pixel(100)).equals(top)).toBe(true)
+})
+
 test('rings the checkbox of a task in the color of its priority', async ({ page }) => {
   await page.getByLabel('New Todo', { exact: true }).fill('Urgent call')
   await page.getByLabel('Priority', { exact: true }).selectOption({ label: 'Critical' })
