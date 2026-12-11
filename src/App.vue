@@ -33,15 +33,21 @@ const themeLabel = computed(() =>
     <header class="topbar">
       <div class="topbar__inner">
         <div class="topbar__brand">
-          <svg class="topbar__logo" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-            <rect
-              x="5"
-              y="5"
-              width="14"
-              height="14"
-              rx="3.5"
-              fill="currentColor"
-              transform="rotate(45 12 12)"
+          <!-- The favicon: a note with a check, in the accent color. -->
+          <svg class="topbar__logo" viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="currentColor" />
+            <path
+              d="M9.5 6H19l5 5v14a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 8 25V7.5A1.5 1.5 0 0 1 9.5 6z"
+              fill="#fff"
+            />
+            <path d="M19 6v5h5z" fill="#c7d2fe" />
+            <path
+              d="M11.5 18.5l3 3 6-6.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
             />
           </svg>
           <h1 class="topbar__title">Notivo</h1>
