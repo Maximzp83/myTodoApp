@@ -2,7 +2,7 @@
 import { nextTick, ref, useTemplateRef } from 'vue'
 import EmptyState from '@/components/EmptyState.vue'
 import { useDragReorder } from '@/composables/useDragReorder'
-import { formatNoteDate, formatRelativeNoteDate, NoteView, type Note } from '@/types/note'
+import { formatNoteDateTime, formatShortNoteDate, NoteView, type Note } from '@/types/note'
 
 const props = defineProps<{
   notes: Note[]
@@ -128,9 +128,9 @@ async function moveTo(id: string, index: number, focusId?: string) {
           :id="`${idPrefix}-${note.id}-date`"
           class="note-list__date"
           :datetime="note.createdAt"
-          :title="formatNoteDate(note.createdAt)"
+          :title="formatNoteDateTime(note.createdAt)"
         >
-          {{ formatRelativeNoteDate(note.createdAt) }}
+          {{ formatShortNoteDate(note.createdAt) }}
         </time>
       </button>
       <!-- For keyboard and screen reader users; visible only while one of them has focus. -->

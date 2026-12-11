@@ -2,7 +2,7 @@ import { mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import NoteList from '@/components/NoteList.vue'
-import { formatNoteDate, formatRelativeNoteDate, NoteView, type Note } from '@/types/note'
+import { formatNoteDateTime, formatShortNoteDate, NoteView, type Note } from '@/types/note'
 
 const titled: Note = {
   id: 'note-1',
@@ -129,7 +129,7 @@ afterEach(() => {
 })
 
 describe('NoteList', () => {
-  it('shows titles or a placeholder with how long ago each note was created', async () => {
+  it('shows titles or a placeholder with the date each note was created', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(2026, 9, 16, 9))
     const wrapper = mount(NoteList, {
@@ -141,8 +141,8 @@ describe('NoteList', () => {
     expect(items[1]?.get('.note-list__title').text()).toBe('Untitled note')
     const date = items[0]?.get('time')
     expect(date?.attributes('datetime')).toBe(titled.createdAt)
-    expect(date?.attributes('title')).toBe(formatNoteDate(titled.createdAt))
-    expect(date?.text()).toBe(formatRelativeNoteDate(titled.createdAt, new Date(2026, 9, 16, 9)))
+    expect(date?.attributes('title')).toBe(formatNoteDateTime(titled.createdAt))
+    expect(date?.text()).toBe(formatShortNoteDate(titled.createdAt, new Date(2026, 9, 16, 9)))
     await items[1]?.trigger('click')
     expect(wrapper.emitted('open')).toEqual([['note-2']])
   })

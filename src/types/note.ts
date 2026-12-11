@@ -42,21 +42,32 @@ export function formatNoteDate(createdAt: string) {
   return noteDateFormat.format(new Date(createdAt))
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000
+// Built once per locale and options: a list formats a date for every note on each render.
+const dateFormats = new Map<string, Intl.DateTimeFormat>()
 
-function startOfDay(date: Date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+function dateFormat(locale: string | undefined, options: Intl.DateTimeFormatOptions) {
+  const key = JSON.stringify([locale, options])
+  let format = dateFormats.get(key)
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, options)
+    dateFormats.set(key, format)
+  }
+  return format
 }
 
-// Counts calendar days in local time: "today", "yesterday", "3 days ago", "last week",
-// "2 months ago", "last year".
-export function formatRelativeNoteDate(createdAt: string, now = new Date(), locale?: string) {
-  const format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
-  const days = Math.max(0, Math.round((startOfDay(now) - startOfDay(new Date(createdAt))) / DAY_MS))
-  if (days < 7) return format.format(-days, 'day')
-  if (days < 30) return format.format(-Math.floor(days / 7), 'week')
-  if (days < 365) return format.format(-Math.floor(days / 30), 'month')
-  return format.format(-Math.floor(days / 365), 'year')
+// In the list: the day and month, with the year when it is not the current one, in local time.
+export function formatShortNoteDate(createdAt: string, now = new Date(), locale?: string) {
+  const date = new Date(createdAt)
+  const options: Intl.DateTimeFormatOptions =
+    date.getFullYear() === now.getFullYear()
+      ? { month: 'short', day: 'numeric' }
+      : { dateStyle: 'medium' }
+  return dateFormat(locale, options).format(date)
+}
+
+// The date and the time, shown when the pointer rests on the date in the list.
+export function formatNoteDateTime(createdAt: string, locale?: string) {
+  return dateFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(createdAt))
 }
 
 // How the notes of a tab are shown; the choice is remembered on the device.
