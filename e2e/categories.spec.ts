@@ -340,6 +340,8 @@ test('keeps legacy tasks available in the uncategorized tab @mock-only', async (
 
   await openTaskActions(page, 'Task saved before categories')
   await page.getByLabel('Category for Task saved before categories').selectOption({ label: 'Work' })
+  // The task leaves this tab once the move is saved; a reload before that would cancel it.
+  await expect(page.getByRole('checkbox', { name: 'Task saved before categories' })).toBeHidden()
   await page.reload()
   await page.getByRole('tab', { name: 'Work', exact: true }).click()
   await expect(page.getByRole('checkbox', { name: 'Task saved before categories' })).toBeChecked()
