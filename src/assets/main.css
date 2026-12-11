@@ -22,7 +22,8 @@
   --color-text-strong: #0f172a;
   --color-text: #1e293b;
   --color-text-muted: #64748b;
-  --color-text-subtle: #94a3b8;
+  /* At least 3:1 on the light surfaces, as icons need; lighter than the muted text. */
+  --color-text-subtle: #7e8ea4;
 
   /* Accent: fills, links, and the hover, selected and emphasis tints */
   --color-accent: #4f46e5;
