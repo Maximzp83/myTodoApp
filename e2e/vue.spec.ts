@@ -196,9 +196,12 @@ test('offers a next step when the task list is empty', async ({ page }) => {
 
 test('turns transitions off when the system asks for reduced motion', async ({ page }) => {
   const addTodo = page.getByRole('button', { name: 'Add Todo', exact: true })
-  await expect(addTodo).not.toHaveCSS('transition-duration', '1e-05s')
+  // In seconds. Browsers write 0.01ms differently: 1e-05s or 0.00001s.
+  const duration = () =>
+    addTodo.evaluate((button) => Number.parseFloat(getComputedStyle(button).transitionDuration))
+  await expect.poll(duration).toBeGreaterThan(0.001)
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await expect(addTodo).toHaveCSS('transition-duration', '1e-05s')
+  await expect.poll(duration).toBeLessThan(0.001)
 })
 
 test('keeps a task draft and closes the sheet when the screen changes layout', async ({ page }) => {
