@@ -95,8 +95,15 @@
   /* The shape of a check, as a mask: it takes the color of the background under it. */
   --check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
 
+  /* A soft glow behind the page: the accent at the top right, a rose at the bottom left. */
+  --glow-accent: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  --glow-rose: color-mix(in srgb, #ec4899 7%, transparent);
+
   color: var(--color-text);
-  background: var(--color-bg);
+  background:
+    radial-gradient(52rem 30rem at 100% 0%, var(--glow-accent), transparent 70%),
+    radial-gradient(44rem 26rem at 0% 100%, var(--glow-rose), transparent 70%), var(--color-bg);
+  background-attachment: fixed;
   font-family: var(--font-sans);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -266,7 +273,25 @@ button:disabled {
   top: 0;
   z-index: 10;
   border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface-raised);
+}
+
+/* What scrolls under the bar shows through, blurred. On a layer of its own: a filter on the bar
+  itself would make it the box of its fixed children, and the bottom navigation of a phone would
+  then stay inside the bar. */
+.topbar::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--color-surface-raised) 72%, transparent);
+  backdrop-filter: blur(14px) saturate(1.6);
+  content: '';
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .topbar::before {
+    background: var(--color-surface-raised);
+    backdrop-filter: none;
+  }
 }
 
 .topbar__inner {
