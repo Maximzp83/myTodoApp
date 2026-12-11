@@ -8,6 +8,8 @@ test('registers, requests email confirmation, signs in, and signs out', async ({
 }, testInfo) => {
   await page.goto('/tasks')
   await expect(page.getByLabel('New Todo')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Sign in to Notivo' })).toBeVisible()
+  await expect(page.getByText('Notes and tasks in one calm place.')).toBeVisible()
   await page.getByRole('button', { name: 'Register', exact: true }).click()
   await page.getByLabel('Email', { exact: true }).fill('new@example.com')
   await page.getByLabel('Password', { exact: true }).fill('password123')

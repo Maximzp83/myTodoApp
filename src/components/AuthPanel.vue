@@ -33,7 +33,7 @@ function submit() {
         mode === 'forgot'
           ? 'Reset your password'
           : mode === 'sign-in'
-            ? 'Sign in to your Todos'
+            ? 'Sign in to Notivo'
             : 'Create your account'
       }}
     </h2>
@@ -41,7 +41,7 @@ function submit() {
       {{
         mode === 'forgot'
           ? 'Enter the email of your account, and we will send you a link to set a new password.'
-          : 'Your tasks and categories, available on all your devices.'
+          : 'Your notes and tasks, on all your devices.'
       }}
     </p>
     <div class="auth-panel__modes" aria-label="Account options">

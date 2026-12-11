@@ -564,6 +564,140 @@ button:disabled {
   padding: 0 var(--space-6) var(--space-6);
 }
 
+/* The sign-in screen: what Notivo is, beside the form. */
+.auth-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
+  align-items: center;
+  gap: var(--space-10);
+  max-width: 62rem;
+  margin: var(--space-10) auto;
+}
+
+.auth-layout .auth-panel {
+  margin: 0;
+  box-shadow: var(--shadow-raised);
+}
+
+.auth-hero {
+  color: var(--color-text-muted);
+}
+
+.auth-hero__logo {
+  color: var(--color-accent);
+}
+
+.auth-hero__title {
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-strong);
+  font-size: 2.5rem;
+  font-weight: var(--weight-heavy);
+  letter-spacing: -0.03em;
+}
+
+.auth-hero__tagline {
+  margin: var(--space-1) 0 var(--space-5);
+  color: var(--color-text);
+  font-size: var(--text-lg);
+}
+
+.auth-hero__points {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auth-hero__points li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.auth-hero__points li::before {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+  background: var(--color-accent-text);
+  content: '';
+  mask: var(--check-mask) no-repeat center / contain;
+}
+
+.auth-hero__preview {
+  position: relative;
+  height: 10rem;
+  margin-top: var(--space-8);
+}
+
+.auth-hero__card {
+  position: absolute;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  width: 13rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-raised);
+}
+
+.auth-hero__card--note {
+  top: 0;
+  left: 0;
+  rotate: -4deg;
+}
+
+.auth-hero__card--tasks {
+  top: 1.5rem;
+  left: 10rem;
+  rotate: 3deg;
+}
+
+.auth-hero__bar {
+  height: 0.45rem;
+  border-radius: var(--radius-full);
+  background: var(--color-border);
+}
+
+.auth-hero__bar--title {
+  width: 55%;
+  height: 0.6rem;
+  background: var(--color-text-subtle);
+}
+
+.auth-hero__bar--short {
+  width: 60%;
+}
+
+.auth-hero__task {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.auth-hero__check {
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 2px solid var(--color-priority-normal);
+  border-radius: var(--radius-full);
+}
+
+.auth-hero__check--done {
+  border-color: var(--color-priority-low);
+  background: var(--color-priority-low);
+}
+
+.auth-hero__check--critical {
+  border-color: var(--color-priority-critical);
+}
+
+.auth-hero__check--high {
+  border-color: var(--color-priority-high);
+}
+
 .auth-panel {
   max-width: 30rem;
   margin: var(--space-10) auto;
@@ -1831,6 +1965,41 @@ button:disabled {
 }
 
 @media (max-width: 640px) {
+  /* On a phone the hero keeps the logo, the name and the tagline, above the form. */
+  .auth-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+    margin: var(--space-4) auto;
+  }
+
+  .auth-hero {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: var(--space-3);
+  }
+
+  .auth-hero__logo {
+    grid-row: span 2;
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .auth-hero__title {
+    margin: 0;
+    font-size: var(--text-xl);
+  }
+
+  .auth-hero__tagline {
+    margin: 0;
+    font-size: var(--text-md);
+  }
+
+  .auth-hero__points,
+  .auth-hero__preview {
+    display: none;
+  }
+
   .topbar__inner {
     gap: var(--space-3);
     padding: 0 var(--space-3);

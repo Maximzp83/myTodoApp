@@ -2,6 +2,8 @@
 import { computed, onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
 import AccountMenu from '@/components/AccountMenu.vue'
+import AppLogo from '@/components/AppLogo.vue'
+import AuthHero from '@/components/AuthHero.vue'
 import AuthPanel from '@/components/AuthPanel.vue'
 import PasswordResetPanel from '@/components/PasswordResetPanel.vue'
 import { useTheme } from '@/composables/useTheme'
@@ -33,23 +35,7 @@ const themeLabel = computed(() =>
     <header class="topbar">
       <div class="topbar__inner">
         <div class="topbar__brand">
-          <!-- The favicon: a note with a check, in the accent color. -->
-          <svg class="topbar__logo" viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
-            <rect width="32" height="32" rx="8" fill="currentColor" />
-            <path
-              d="M9.5 6H19l5 5v14a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 8 25V7.5A1.5 1.5 0 0 1 9.5 6z"
-              fill="#fff"
-            />
-            <path d="M19 6v5h5z" fill="#c7d2fe" />
-            <path
-              d="M11.5 18.5l3 3 6-6.5"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="3.2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
+          <AppLogo class="topbar__logo" />
           <h1 class="topbar__title">Notivo</h1>
         </div>
         <nav v-if="workspaceUser" class="app-nav" aria-label="Sections">
@@ -152,16 +138,18 @@ const themeLabel = computed(() =>
           :auth-error="authStore.error"
         />
       </RouterView>
-      <AuthPanel
-        v-else
-        :busy="authStore.busy"
-        :configured="authStore.configured"
-        :can-reset-password="authStore.canResetPassword"
-        :error="authStore.error"
-        :notice="authStore.notice"
-        @submit="authStore.authenticate"
-        @request-reset="authStore.requestPasswordReset"
-      />
+      <div v-else class="auth-layout">
+        <AuthHero />
+        <AuthPanel
+          :busy="authStore.busy"
+          :configured="authStore.configured"
+          :can-reset-password="authStore.canResetPassword"
+          :error="authStore.error"
+          :notice="authStore.notice"
+          @submit="authStore.authenticate"
+          @request-reset="authStore.requestPasswordReset"
+        />
+      </div>
     </main>
   </div>
 </template>
