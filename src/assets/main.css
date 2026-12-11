@@ -1211,6 +1211,36 @@ button:disabled {
   font-size: var(--text-md);
 }
 
+/* In the place of an empty state, so that the list does not jump when it arrives. */
+.loading-state {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-10) var(--space-6);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.loading-state__spinner {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--color-border);
+  border-top-color: var(--color-accent);
+  border-radius: var(--radius-full);
+  animation: loading-spin 700ms linear infinite;
+}
+
+@keyframes loading-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+.loading-state__label {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
 .todo-item__note,
 .todo-item__more {
   display: grid;
@@ -1626,6 +1656,11 @@ button:disabled {
 
   .button:active:not(:disabled, [aria-disabled='true']) {
     transform: none;
+  }
+
+  /* Slower, not stopped: a still ring would no longer say that something is happening. */
+  .loading-state__spinner {
+    animation-duration: 2s;
   }
 }
 

@@ -9,6 +9,7 @@ import TodoFilters from '@/components/TodoFilters.vue'
 import TodoForm from '@/components/TodoForm.vue'
 import TodoList from '@/components/TodoList.vue'
 import TodoNoteDialog from '@/components/TodoNoteDialog.vue'
+import LoadingState from '@/components/LoadingState.vue'
 import TodoSort from '@/components/TodoSort.vue'
 import TodoSummary from '@/components/TodoSummary.vue'
 import { PHONE_MEDIA_QUERY, useMediaQuery } from '@/composables/useMediaQuery'
@@ -249,12 +250,14 @@ async function removeCategory(id: string) {
           <TodoSort v-model="sort" />
         </BottomSheet>
         <TodoSummary
+          v-if="todoStore.loaded"
           :active-count="activeCount"
           :has-completed="hasCompleted"
           @clear-completed="todoStore.clearCompleted(categoryId)"
         />
       </div>
       <TodoList
+        v-if="todoStore.loaded"
         :todos="filteredTodos"
         :categories="categories"
         :toggling-ids="todoStore.togglingIds"
@@ -267,6 +270,8 @@ async function removeCategory(id: string) {
         @add="startNewTodo"
         @show-all="showAllTodos"
       />
+      <!-- After a failed first load the error above says why there is no list. -->
+      <LoadingState v-else-if="!todoStore.error" label="Loading tasks…" />
     </div>
   </fieldset>
   <TodoNoteDialog

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { test, expect, login } from './fixtures/cloud.js'
 import { filterByPriority, openTaskActions } from './fixtures/tasks.js'
 import { refresh } from './fixtures/account.js'
+import { holdList } from './fixtures/network.js'
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/tasks')
@@ -229,4 +230,18 @@ test('serves every icon that the page links to', async ({ page, request }) => {
     expect(response.ok(), href).toBe(true)
     expect(response.headers()['content-type'], href).toMatch(/^image\//)
   }
+})
+
+test('says that the tasks are loading until they arrive', async ({ page }) => {
+  const release = await holdList(page, 'todos')
+  await page.reload()
+  const loading = page.getByRole('status').filter({ hasText: 'Loading tasks…' })
+  await expect(loading).toBeVisible()
+  await expect(page.getByText('No tasks here yet.')).toBeHidden()
+  await expect(page.getByText('0 items left')).toBeHidden()
+
+  release()
+  await expect(loading).toBeHidden()
+  await expect(page.getByText('No tasks here yet.')).toBeVisible()
+  await expect(page.getByText('0 items left')).toBeVisible()
 })

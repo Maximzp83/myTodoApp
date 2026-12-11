@@ -2,6 +2,7 @@
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import NoteDialog from '@/components/NoteDialog.vue'
+import LoadingState from '@/components/LoadingState.vue'
 import NoteList from '@/components/NoteList.vue'
 import NoteTabActions from '@/components/NoteTabActions.vue'
 import NoteTabForm from '@/components/NoteTabForm.vue'
@@ -188,6 +189,7 @@ async function removeNote() {
       </div>
       <div class="workspace__body">
         <NoteList
+          v-if="notesStore.loaded"
           :notes="tabNotes"
           :view="noteView"
           :show-previews="notePreviews"
@@ -196,6 +198,8 @@ async function removeNote() {
           @reorder="notesStore.reorderNote"
           @create="dialogNoteId = null"
         />
+        <!-- After a failed first load the error above says why there is no list. -->
+        <LoadingState v-else-if="!notesStore.error" label="Loading notes…" />
       </div>
     </div>
   </fieldset>

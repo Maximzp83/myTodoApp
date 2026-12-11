@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test'
 import { test, expect, login } from './fixtures/cloud.js'
 import { refresh } from './fixtures/account.js'
 import { stylesSelectLists } from './fixtures/selects.js'
+import { holdList } from './fixtures/network.js'
 
 async function openNotes(page: Page) {
   await page.getByRole('link', { name: 'Notes', exact: true }).click()
@@ -62,6 +63,18 @@ test('starts on Notes, keeps Tasks at /tasks, and sends old Notes links to the s
     await expect(page).toHaveURL('/')
     await notesShown()
   }
+})
+
+test('says that the notes are loading until they arrive', async ({ page }) => {
+  const release = await holdList(page, 'notes')
+  await page.reload()
+  const loading = page.getByRole('status').filter({ hasText: 'Loading notes…' })
+  await expect(loading).toBeVisible()
+  await expect(page.getByText('No notes in this tab yet.')).toBeHidden()
+
+  release()
+  await expect(loading).toBeHidden()
+  await expect(page.getByText('No notes in this tab yet.')).toBeVisible()
 })
 
 test('offers a new note in an empty tab', async ({ page }) => {
