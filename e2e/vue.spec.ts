@@ -205,6 +205,22 @@ test('turns transitions off when the system asks for reduced motion', async ({ p
   await expect.poll(duration).toBeLessThan(0.001)
 })
 
+test('opens dialogs without motion when the system asks for reduced motion', async ({ page }) => {
+  await page.getByLabel('New Todo', { exact: true }).fill('Buy milk')
+  await page.getByRole('button', { name: 'Add Todo', exact: true }).click()
+  const addNote = page.getByRole('button', { name: 'Add note to Buy milk', exact: true })
+  const dialog = page.getByRole('dialog', { name: 'Buy milk' })
+  const animation = () => dialog.evaluate((element) => getComputedStyle(element).animationName)
+  await addNote.click()
+  expect(await animation()).toBe('dialog-in')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await addNote.click()
+  expect(await animation()).toBe('none')
+})
+
 test('rings the checkbox of a task in the color of its priority', async ({ page }) => {
   await page.getByLabel('New Todo', { exact: true }).fill('Urgent call')
   await page.getByLabel('Priority', { exact: true }).selectOption({ label: 'Critical' })

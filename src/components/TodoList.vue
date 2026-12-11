@@ -24,7 +24,14 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <ul v-if="todos.length > 0" class="todo-list" aria-label="Todo list">
+  <!-- Tasks slide in when added and out when deleted or filtered out; the others move up. -->
+  <TransitionGroup
+    v-if="todos.length > 0"
+    tag="ul"
+    name="todo"
+    class="todo-list"
+    aria-label="Todo list"
+  >
     <TodoItem
       v-for="todo in todos"
       :key="todo.id"
@@ -37,7 +44,7 @@ const emit = defineEmits<{
       @move="(id, categoryId) => emit('move', id, categoryId)"
       @open-note="emit('openNote', $event)"
     />
-  </ul>
+  </TransitionGroup>
   <EmptyState
     v-else-if="hasHiddenTodos"
     title="No tasks match these filters."

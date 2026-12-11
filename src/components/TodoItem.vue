@@ -57,7 +57,10 @@ function changeCategory(event: Event) {
       @change="emit('toggle', todo.id)"
     />
     <div class="todo-item__content">
-      <label class="todo-item__title" :for="`todo-${todo.id}`">{{ todo.title }}</label>
+      <!-- An inline span, so that the strike of a done task follows each line of the title. -->
+      <label class="todo-item__title" :for="`todo-${todo.id}`">
+        <span class="todo-item__title-text">{{ todo.title }}</span>
+      </label>
       <span v-if="showCategory && categoryName" class="todo-item__tag">{{ categoryName }}</span>
     </div>
     <!-- A column of its own, so that priorities line up whatever the length of the title. -->

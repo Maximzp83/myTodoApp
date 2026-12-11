@@ -36,6 +36,11 @@ const categoryPanelId = useId()
 const isPhone = useMediaQuery(PHONE_MEDIA_QUERY)
 const addSheetOpen = ref(false)
 const filterSheetOpen = ref(false)
+// A new list for another tab or filter: its tasks then appear at once, and only the tasks added,
+// deleted or done within one view slide in or out.
+const listView = computed(
+  () => `${String(categoryId.value)}|${filter.value}|${String(priorityId.value)}`,
+)
 const filtersChanged = computed(
   () =>
     filter.value !== TodoFilter.All ||
@@ -258,6 +263,7 @@ async function removeCategory(id: string) {
       </div>
       <TodoList
         v-if="todoStore.loaded"
+        :key="listView"
         :todos="filteredTodos"
         :categories="categories"
         :toggling-ids="todoStore.togglingIds"

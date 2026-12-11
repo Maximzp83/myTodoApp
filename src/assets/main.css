@@ -1239,10 +1239,23 @@ button:disabled {
 /* Muted rather than subtle: a done task must still be readable (4.5:1). */
 .todo-item--completed .todo-item__title {
   color: var(--color-text-muted);
-  text-decoration: line-through;
 }
 
-/* System colors replace the fills of the checkbox in Windows high contrast. */
+/* The strike of a done task grows from the left along each line of its title. */
+.todo-item__title-text {
+  background: linear-gradient(currentcolor, currentcolor) no-repeat 0 58% / 0 0.09em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition:
+    background-size 320ms ease,
+    color 320ms ease;
+}
+
+.todo-item--completed .todo-item__title-text {
+  background-size: 100% 0.09em;
+}
+
+/* System colors replace the fills of the checkbox and the strike in Windows high contrast. */
 @media (forced-colors: active) {
   .todo-item__checkbox {
     border-color: CanvasText;
@@ -1257,6 +1270,78 @@ button:disabled {
   .todo-item__checkbox::before {
     background: HighlightText;
     forced-color-adjust: none;
+  }
+
+  .todo-item--completed .todo-item__title-text {
+    text-decoration: line-through;
+  }
+}
+
+/* Tasks slide in when added and out when deleted or filtered out; the others move up. */
+.todo-list {
+  position: relative;
+}
+
+.todo-enter-active,
+.todo-leave-active {
+  transition:
+    opacity 240ms ease,
+    translate 240ms ease;
+}
+
+.todo-enter-from {
+  opacity: 0;
+  translate: 0 -0.5rem;
+}
+
+.todo-leave-to {
+  opacity: 0;
+  translate: 1.5rem 0;
+}
+
+/* Out of the flow, so that the tasks below can move up while it leaves. */
+.todo-leave-active {
+  position: absolute;
+  width: 100%;
+}
+
+.todo-move {
+  transition: transform 240ms ease;
+}
+
+/* Dialogs grow into place, sheets slide up, and their backdrops fade in. Only on opening: a closed
+  note dialog leaves the page at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .note-dialog[open] {
+    animation: dialog-in 200ms ease;
+  }
+
+  .sheet[open] {
+    animation: sheet-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .note-dialog[open]::backdrop,
+  .sheet[open]::backdrop {
+    animation: backdrop-in 200ms ease;
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
   }
 }
 
