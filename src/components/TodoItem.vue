@@ -42,7 +42,11 @@ function changeCategory(event: Event) {
 </script>
 
 <template>
-  <li class="todo-item" :class="{ 'todo-item--completed': todo.completed }">
+  <li
+    class="todo-item"
+    :class="{ 'todo-item--completed': todo.completed }"
+    :data-priority-id="todo.priorityId"
+  >
     <input
       :id="`todo-${todo.id}`"
       class="todo-item__checkbox"

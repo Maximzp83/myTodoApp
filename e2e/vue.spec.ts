@@ -205,6 +205,22 @@ test('turns transitions off when the system asks for reduced motion', async ({ p
   await expect.poll(duration).toBeLessThan(0.001)
 })
 
+test('rings the checkbox of a task in the color of its priority', async ({ page }) => {
+  await page.getByLabel('New Todo', { exact: true }).fill('Urgent call')
+  await page.getByLabel('Priority', { exact: true }).selectOption({ label: 'Critical' })
+  await page.getByRole('button', { name: 'Add Todo', exact: true }).click()
+  const row = page.getByRole('listitem').filter({ hasText: 'Urgent call' })
+  const checkbox = row.getByRole('checkbox', { name: 'Urgent call', exact: true })
+  const critical = await row
+    .getByText('Critical', { exact: true })
+    .evaluate((label) => getComputedStyle(label).color)
+  await expect(checkbox).toHaveCSS('border-top-color', critical)
+  await expect(checkbox).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+
+  await checkbox.check()
+  await expect(checkbox).toHaveCSS('background-color', critical)
+})
+
 test('keeps a task draft and closes the sheet when the screen changes layout', async ({ page }) => {
   await page.getByLabel('New Todo', { exact: true }).fill('Draft before turning')
   await page.setViewportSize({ width: 390, height: 844 })

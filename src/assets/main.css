@@ -92,6 +92,9 @@
   --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --select-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234f46e5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
 
+  /* The shape of a check, as a mask: it takes the color of the background under it. */
+  --check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+
   color: var(--color-text);
   background: var(--color-bg);
   font-family: var(--font-sans);
@@ -1096,11 +1099,71 @@ button:disabled {
   border-bottom: 0;
 }
 
+/* The priority color of a task, for its checkbox. */
+.todo-item {
+  --todo-priority: var(--color-priority-normal);
+}
+
+.todo-item[data-priority-id='1'] {
+  --todo-priority: var(--color-priority-low);
+}
+
+.todo-item[data-priority-id='3'] {
+  --todo-priority: var(--color-priority-high);
+}
+
+.todo-item[data-priority-id='4'] {
+  --todo-priority: var(--color-priority-critical);
+}
+
+/* A round checkbox ringed in the priority color. Checked, it fills with that color and the check
+  draws itself from the left. */
 .todo-item__checkbox {
-  width: 1.25rem;
-  height: 1.25rem;
+  display: grid;
+  place-content: center;
+  width: 1.375rem;
+  height: 1.375rem;
   margin: 0;
-  accent-color: var(--color-accent);
+  appearance: none;
+  border: 2px solid var(--todo-priority);
+  border-radius: var(--radius-full);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    scale 150ms ease;
+}
+
+.todo-item__checkbox::before {
+  position: relative;
+  top: 1px;
+  width: 0.85rem;
+  height: 0.85rem;
+  background: var(--color-surface-raised);
+  clip-path: inset(0 100% 0 0);
+  content: '';
+  mask: var(--check-mask) no-repeat center / contain;
+  transition: clip-path 260ms ease 60ms;
+}
+
+.todo-item__checkbox:hover:not(:checked, :disabled) {
+  background: color-mix(in srgb, var(--todo-priority) 16%, transparent);
+}
+
+.todo-item__checkbox:active:not(:disabled) {
+  scale: 0.88;
+}
+
+.todo-item__checkbox:disabled {
+  cursor: progress;
+}
+
+.todo-item__checkbox:checked {
+  background: var(--todo-priority);
+}
+
+.todo-item__checkbox:checked::before {
+  clip-path: inset(0);
 }
 
 .todo-item__title {
@@ -1177,6 +1240,24 @@ button:disabled {
 .todo-item--completed .todo-item__title {
   color: var(--color-text-muted);
   text-decoration: line-through;
+}
+
+/* System colors replace the fills of the checkbox in Windows high contrast. */
+@media (forced-colors: active) {
+  .todo-item__checkbox {
+    border-color: CanvasText;
+  }
+
+  .todo-item__checkbox:checked {
+    border-color: Highlight;
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+
+  .todo-item__checkbox::before {
+    background: HighlightText;
+    forced-color-adjust: none;
+  }
 }
 
 /* An empty list says why it is empty and offers the next step. */
