@@ -1,7 +1,7 @@
 name: End-to-end with the Laravel API
 
 # The Vue app against the real API, PostgreSQL, and Mailpit from backend/compose.yaml,
-# the same stack as local development. See playwright.laravel.config.ts.
+# the same stack as local development. See playwright.config.ts.
 on:
   push:
     branches: [main]
@@ -34,7 +34,7 @@ jobs:
           cache: npm
       - run: npm ci
       # Uses the Google Chrome that GitHub's Ubuntu runners have installed.
-      - run: npm run test:e2e:laravel
+      - run: npm run verify:e2e
       - name: Show the API log
         if: failure()
         working-directory: backend

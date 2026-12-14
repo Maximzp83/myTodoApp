@@ -2,117 +2,46 @@ import process from 'node:process'
 import { defineConfig, devices } from '@playwright/test'
 
 /**
- * Read environment variables from file.
- * https://github.com/motdotla/dotenv
- */
-// require('dotenv').config();
-
-/**
+ * End-to-end tests against the real Laravel API in backend/, with its PostgreSQL and
+ * Mailpit. Start them first: `docker compose -f backend/compose.yaml up -d`.
+ * The app runs with VITE_API_URL=/api, and its server forwards /api to the API. Scenarios
+ * the API does not produce by itself, such as a failed save, come from e2e/fixtures/api.ts.
  * See https://playwright.dev/docs/test-configuration.
  */
+const port = process.env.CI ? 4174 : 5174
+
 export default defineConfig({
   testDir: './e2e',
-  // These run against the real Laravel API: playwright.laravel.config.ts.
-  testIgnore: 'laravel/**',
-  /* Maximum time one test can run for. */
   timeout: 30 * 1000,
-  expect: {
-    /**
-     * Maximum time expect() should wait for the condition to be met.
-     * For example in `await expect(locator).toHaveText();`
-     */
-    timeout: 5000,
-  },
+  expect: { timeout: 5000 },
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
-  /* Retry on CI only */
   retries: process.env.CI ? 2 : 0,
-  /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 1 : undefined,
-  /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: 'html',
-  /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
+  // The tests share one API and database; they run one at a time, as the Laravel ones did.
+  workers: 1,
+  reporter: process.env.CI ? 'line' : 'html',
   use: {
-    /* Maximum time each action such as `click()` can take. Defaults to 0 (no limit). */
-    actionTimeout: 0,
-    /* Base URL to use in actions like `await page.goto('/')`. */
-    baseURL: process.env.CI ? 'http://localhost:4173' : 'http://localhost:5173',
-
+    baseURL: `http://localhost:${port}`,
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
-
-    /* Only on CI systems run the tests headless */
     headless: !!process.env.CI,
   },
-
-  /* Configure projects for major browsers */
   projects: [
-    {
-      name: 'chromium',
-      use: {
-        ...devices['Desktop Chrome'],
-      },
-    },
-    {
-      name: 'firefox',
-      use: {
-        ...devices['Desktop Firefox'],
-      },
-    },
-    {
-      name: 'webkit',
-      use: {
-        ...devices['Desktop Safari'],
-      },
-    },
-    {
-      name: 'chrome',
-      use: {
-        ...devices['Desktop Chrome'],
-        channel: 'chrome',
-      },
-    },
-
-    /* Test against mobile viewports. */
-    // {
-    //   name: 'Mobile Chrome',
-    //   use: {
-    //     ...devices['Pixel 5'],
-    //   },
-    // },
-    // {
-    //   name: 'Mobile Safari',
-    //   use: {
-    //     ...devices['iPhone 12'],
-    //   },
-    // },
-
-    /* Test against branded browsers. */
-    // {
-    //   name: 'Microsoft Edge',
-    //   use: {
-    //     channel: 'msedge',
-    //   },
-    // },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    { name: 'chrome', use: { ...devices['Desktop Chrome'], channel: 'chrome' } },
   ],
-
-  /* Folder for test artifacts such as screenshots, videos, traces, etc. */
-  // outputDir: 'test-results/',
-
-  /* Run your local dev server before starting the tests */
   webServer: {
-    env: {
-      VITE_SUPABASE_URL: 'https://todo-e2e.invalid',
-      VITE_SUPABASE_PUBLISHABLE_KEY: 'publishable-test-only',
-      VITE_BASE_PATH: '/',
-    },
+    env: { VITE_API_URL: '/api', VITE_BASE_PATH: '/' },
     /**
-     * Use the dev server by default for faster feedback loop.
-     * Use the preview server on CI for more realistic testing.
-     * Always start a dedicated server with the isolated test API configuration.
+     * The dev server locally for a faster feedback loop, the preview server on CI for more
+     * realistic testing.
      */
-    command: process.env.CI ? 'npm run build-only && npm run preview' : 'npm run dev',
-    port: process.env.CI ? 4173 : 5173,
+    command: process.env.CI
+      ? `npm run build-only && npm run preview -- --port ${port} --strictPort`
+      : `npm run dev -- --port ${port} --strictPort`,
+    port,
     reuseExistingServer: false,
   },
 })

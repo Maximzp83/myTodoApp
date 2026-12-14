@@ -1,5 +1,4 @@
-import { randomUUID } from 'node:crypto'
-import { test, expect, login } from './fixtures/cloud.js'
+import { test, expect, login } from './fixtures/api.js'
 import { filterByPriority, openTaskActions } from './fixtures/tasks.js'
 import { refresh } from './fixtures/account.js'
 import { holdList } from './fixtures/network.js'
@@ -75,28 +74,31 @@ test('manages, filters, and persists Todos', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Clear completed' })).toHaveCount(0)
 })
 
-// @mock-only: sets creation dates directly in the mock API.
-test('sorts tasks by creation date, oldest first by default @mock-only', async ({
-  page,
-  cloud,
-}) => {
-  const userId = cloud.users[0]?.id ?? ''
-  const seeded = [
-    ['Middle task', '2025-01-02T10:00:00.000Z', false],
-    ['Newest task', '2025-01-03T10:00:00.000Z', true],
-    ['Oldest task', '2025-01-01T10:00:00.000Z', false],
-  ] as const
-  for (const [title, createdAt, completed] of seeded)
-    cloud.todos.push({
-      id: randomUUID(),
-      user_id: userId,
-      title,
-      completed,
-      created_at: createdAt,
-      priority_id: 2,
-      category_id: null,
-      note: null,
+// The API dates new tasks itself, so the test gives three of them older dates in its answers.
+test('sorts tasks by creation date, oldest first by default', async ({ page }) => {
+  const createdAt: Record<string, string> = {
+    'Oldest task': '2025-01-01T10:00:00.000000Z',
+    'Middle task': '2025-01-02T10:00:00.000000Z',
+    'Newest task': '2025-01-03T10:00:00.000000Z',
+  }
+  await page.route('**/api/todos', async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    // Uncompressed: Firefox asks for zstd, which Playwright does not unpack.
+    const response = await route.fetch({
+      headers: { ...route.request().headers(), 'accept-encoding': 'identity' },
     })
+    const todos: { title: string; createdAt: string }[] = await response.json()
+    await route.fulfill({
+      response,
+      json: todos.map((todo) => ({ ...todo, createdAt: createdAt[todo.title] ?? todo.createdAt })),
+    })
+  })
+  for (const title of ['Newest task', 'Oldest task', 'Middle task']) {
+    await page.getByLabel('New Todo').fill(title)
+    await page.getByRole('button', { name: 'Add Todo' }).click()
+    await expect(page.getByRole('checkbox', { name: title, exact: true })).toBeVisible()
+  }
+  await page.getByRole('checkbox', { name: 'Newest task', exact: true }).check()
   await refresh(page)
 
   const items = page.getByRole('list', { name: 'Todo list' }).getByRole('listitem')

@@ -31,6 +31,9 @@ function signedOut(page: Page) {
 }
 
 test('registers, confirms the email from the link, and stays signed in', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Sign in to Notivo' })).toBeVisible()
+  await expect(page.getByText('Notes and tasks in one calm place.')).toBeVisible()
   const email = newEmail()
   await register(page, email)
 

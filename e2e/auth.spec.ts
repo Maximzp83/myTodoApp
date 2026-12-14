@@ -1,51 +1,11 @@
-import { test, expect, login } from './fixtures/cloud.js'
+import { test, expect, login, registerAccount } from './fixtures/api.js'
 import { openTaskActions } from './fixtures/tasks.js'
 import { openAccountMenu, refresh, signOut } from './fixtures/account.js'
-
-test('registers, requests email confirmation, signs in, and signs out', async ({
-  page,
-  cloud,
-}, testInfo) => {
-  await page.goto('/tasks')
-  await expect(page.getByLabel('New Todo')).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: 'Sign in to Notivo' })).toBeVisible()
-  await expect(page.getByText('Notes and tasks in one calm place.')).toBeVisible()
-  await page.getByRole('button', { name: 'Register', exact: true }).click()
-  await page.getByLabel('Email', { exact: true }).fill('new@example.com')
-  await page.getByLabel('Password', { exact: true }).fill('password123')
-  await page.getByRole('button', { name: 'Create account', exact: true }).click()
-  await expect(page.getByRole('status')).toHaveText(
-    'Check your email to confirm your account, then sign in.',
-  )
-  cloud.confirm('new@example.com')
-  await page.getByRole('button', { name: 'Sign in', exact: true }).first().click()
-  await login(page, 'new@example.com')
-  await page.getByLabel('New Todo').fill('Private task')
-  await page.getByRole('button', { name: 'Add Todo' }).click()
-  await expect(page.getByRole('checkbox', { name: 'Private task' })).toBeVisible()
-  await signOut(page)
-  await expect(page.getByLabel('Email', { exact: true })).toBeVisible()
-  await expect(page.getByRole('checkbox', { name: 'Private task' })).toHaveCount(0)
-  await page.reload()
-  await expect(page.getByLabel('Email', { exact: true })).toBeVisible()
-  await page.setViewportSize({ width: 375, height: 812 })
-  await page.screenshot({
-    path: testInfo.outputPath('sign-in-light.png'),
-    animations: 'disabled',
-    fullPage: true,
-  })
-  await page.getByRole('button', { name: 'Enable dark theme' }).click()
-  await page.screenshot({
-    path: testInfo.outputPath('sign-in-dark.png'),
-    animations: 'disabled',
-    fullPage: true,
-  })
-})
 
 test('shares data between separate browsers and isolates another account', async ({
   page,
   browser,
-  cloud,
+  request,
 }) => {
   await page.goto('/tasks')
   await login(page)
@@ -55,7 +15,6 @@ test('shares data between separate browsers and isolates another account', async
 
   const secondContext = await browser.newContext()
   try {
-    await cloud.install(secondContext)
     const secondPage = await secondContext.newPage()
     await secondPage.goto(page.url())
     await login(secondPage)
@@ -70,14 +29,9 @@ test('shares data between separate browsers and isolates another account', async
     await refresh(page)
     await expect(page.getByRole('checkbox', { name: 'Task from second computer' })).toBeVisible()
 
-    cloud.users.push({
-      id: '00000000-0000-4000-8000-000000000002',
-      email: 'other@example.com',
-      password: 'password123',
-      confirmed: true,
-    })
+    const otherEmail = await registerAccount(request)
     await signOut(secondPage)
-    await login(secondPage, 'other@example.com')
+    await login(secondPage, otherEmail)
     await expect(secondPage.getByRole('checkbox')).toHaveCount(0)
     await secondPage.getByLabel('New Todo').fill('Other account task')
     await secondPage.getByRole('button', { name: 'Add Todo' }).click()
@@ -89,27 +43,31 @@ test('shares data between separate browsers and isolates another account', async
   }
 })
 
-test('keeps drafts and confirmed data after a failed write', async ({ page, cloud }) => {
+test('keeps drafts and confirmed data after a failed write', async ({ page, faults }) => {
   await page.goto('/tasks')
   await login(page)
-  cloud.failWrites = true
+  faults.failWrites = true
   await page.getByLabel('New Todo').fill('Keep my draft')
   await page.getByRole('button', { name: 'Add Todo' }).click()
-  await expect(page.getByRole('alert')).toHaveText('Simulated save failure')
+  await expect(page.getByRole('alert')).toHaveText(
+    'Something went wrong on the server. Please try again.',
+  )
   await expect(page.getByLabel('New Todo')).toHaveValue('Keep my draft')
   await expect(page.getByRole('checkbox')).toHaveCount(0)
-  cloud.failWrites = false
+  faults.failWrites = false
   await page.getByRole('button', { name: 'Add Todo' }).click()
   await expect(page.getByRole('checkbox', { name: 'Keep my draft' })).toBeVisible()
-  cloud.failWrites = true
+  faults.failWrites = true
   await page.getByRole('checkbox', { name: 'Keep my draft' }).click()
-  await expect(page.getByRole('alert')).toHaveText('Simulated save failure')
+  await expect(page.getByRole('alert')).toHaveText(
+    'Something went wrong on the server. Please try again.',
+  )
   await expect(page.getByRole('checkbox', { name: 'Keep my draft' })).not.toBeChecked()
 })
 
 test('toggles immediately without locking the workspace and rolls back failed toggles', async ({
   page,
-  cloud,
+  faults,
 }) => {
   await page.goto('/tasks')
   await login(page)
@@ -121,7 +79,7 @@ test('toggles immediately without locking the workspace and rolls back failed to
   await page.getByRole('button', { name: 'Add Todo', exact: true }).click()
   const second = page.getByRole('checkbox', { name: 'Second task', exact: true })
   await expect(second).toBeVisible()
-  const releaseFirst = cloud.holdTodoToggle('First task')
+  const releaseFirst = await faults.holdTodoToggle('First task')
   try {
     await first.click()
     await expect(first).toBeChecked()
@@ -148,8 +106,8 @@ test('toggles immediately without locking the workspace and rolls back failed to
   await expect(first).toBeEnabled()
   await expect(first).toBeChecked()
 
-  const releaseSecond = cloud.holdTodoToggle('Second task')
-  cloud.failWrites = true
+  const releaseSecond = await faults.holdTodoToggle('Second task')
+  faults.failWrites = true
   try {
     await second.click()
     await expect(second).not.toBeChecked()
@@ -159,7 +117,9 @@ test('toggles immediately without locking the workspace and rolls back failed to
   } finally {
     releaseSecond()
   }
-  await expect(page.getByRole('alert')).toHaveText('Simulated save failure')
+  await expect(page.getByRole('alert')).toHaveText(
+    'Something went wrong on the server. Please try again.',
+  )
   await expect(second).toBeChecked()
   await expect(second).toBeEnabled()
   await expect(first).toBeChecked()

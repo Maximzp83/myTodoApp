@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { test, expect, login } from './fixtures/cloud.js'
+import { test, expect, login } from './fixtures/api.js'
 import { refresh } from './fixtures/account.js'
 import { stylesSelectLists } from './fixtures/selects.js'
 import { holdList } from './fixtures/network.js'
@@ -430,10 +430,9 @@ for (const view of ['List', 'Cards'] as const) {
       await expect(items).toContainText(['General note'])
     })
 
-    // @mock-only: simulates a failed save in the mock API.
-    test('moves notes with buttons shown only on focus and reverts a failed move @mock-only', async ({
+    test('moves notes with buttons shown only on focus and reverts a failed move', async ({
       page,
-      cloud,
+      faults,
     }) => {
       await openNotes(page)
       await createNotes(page, ['Alpha', 'Beta', 'Gamma'])
@@ -453,11 +452,13 @@ for (const view of ['List', 'Cards'] as const) {
         page.getByRole('button', { name: 'Move up: Beta', exact: true }),
       ).toHaveAttribute('aria-disabled', 'true')
 
-      cloud.failWrites = true
+      faults.failWrites = true
       await dragNoteAbove(page, 'Alpha', 'Beta')
-      await expect(page.getByRole('alert')).toHaveText('Simulated save failure')
+      await expect(page.getByRole('alert')).toHaveText(
+        'Something went wrong on the server. Please try again.',
+      )
       await expect(items).toContainText(['Beta', 'Gamma', 'Alpha'])
-      cloud.failWrites = false
+      faults.failWrites = false
       await page.reload()
       await expect(items).toContainText(['Beta', 'Gamma', 'Alpha'])
     })

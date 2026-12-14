@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { test, expect, login } from './fixtures/cloud.js'
+import { test, expect, login } from './fixtures/api.js'
 import { filterByPriority, openTaskActions } from './fixtures/tasks.js'
 import { stylesSelectLists } from './fixtures/selects.js'
 import { refresh } from './fixtures/account.js'
@@ -227,19 +227,20 @@ test('renames and deletes a category while preserving its tasks', async ({ page 
   await expect(page.getByRole('checkbox', { name: 'Personal task' })).toBeVisible()
 })
 
-// @mock-only: simulates failed saves in the mock API.
-test('keeps rename drafts and category tasks after failed saves @mock-only', async ({
+test('keeps rename drafts and category tasks after failed saves', async ({
   page,
-  cloud,
+  faults,
 }, testInfo) => {
   await createCategory(page, 'Work')
   await addTodo(page, 'Keep this task')
   await openCategoryActions(page, 'Work')
   await page.getByRole('button', { name: 'Edit category', exact: true }).click()
-  cloud.failWrites = true
+  faults.failWrites = true
   await page.getByLabel('Category name', { exact: true }).fill('Projects')
   await page.getByRole('button', { name: 'Save category', exact: true }).click()
-  await expect(page.getByRole('alert')).toHaveText('Simulated save failure')
+  await expect(page.getByRole('alert')).toHaveText(
+    'Something went wrong on the server. Please try again.',
+  )
   await expect(page.getByLabel('Category name', { exact: true })).toHaveValue('Projects')
   await expect(page.getByRole('tab', { name: 'Work', exact: true })).toHaveAttribute(
     'aria-selected',
@@ -252,16 +253,18 @@ test('keeps rename drafts and category tasks after failed saves @mock-only', asy
     fullPage: true,
     animations: 'disabled',
   })
-  cloud.failWrites = false
+  faults.failWrites = false
   await page.getByRole('button', { name: 'Save category', exact: true }).click()
   await expect(page.getByRole('tab', { name: 'Projects', exact: true })).toHaveAttribute(
     'aria-selected',
     'true',
   )
   await page.getByRole('button', { name: 'Delete category', exact: true }).click()
-  cloud.failWrites = true
+  faults.failWrites = true
   await page.getByRole('button', { name: 'Confirm delete category', exact: true }).click()
-  await expect(page.getByRole('alert')).toHaveText('Simulated save failure')
+  await expect(page.getByRole('alert')).toHaveText(
+    'Something went wrong on the server. Please try again.',
+  )
   await expect(page.getByRole('button', { name: 'Confirm delete category' })).toBeEnabled()
   await expect(page.getByRole('tab', { name: 'Projects', exact: true })).toHaveAttribute(
     'aria-selected',
@@ -272,16 +275,11 @@ test('keeps rename drafts and category tasks after failed saves @mock-only', asy
   await expect(page.getByRole('button', { name: 'Delete category', exact: true })).toBeVisible()
 })
 
-test('refreshes renamed or removed categories from another browser', async ({
-  page,
-  browser,
-  cloud,
-}) => {
+test('refreshes renamed or removed categories from another browser', async ({ page, browser }) => {
   await createCategory(page, 'Work')
   await addTodo(page, 'Shared category task')
   const secondContext = await browser.newContext()
   try {
-    await cloud.install(secondContext)
     const secondPage = await secondContext.newPage()
     await secondPage.goto(page.url())
     await login(secondPage)
@@ -315,42 +313,9 @@ test('refreshes renamed or removed categories from another browser', async ({
   }
 })
 
-// @mock-only: the Laravel API does not import tasks from the version without accounts.
-test('keeps legacy tasks available in the uncategorized tab @mock-only', async ({ page }) => {
-  await page.evaluate(() => {
-    localStorage.setItem(
-      'vue-ts-todo.todos.v2',
-      JSON.stringify([
-        {
-          id: 'legacy-task',
-          title: 'Task saved before categories',
-          completed: true,
-          createdAt: '2026-08-14T12:00:00.000Z',
-          priorityId: 4,
-        },
-      ]),
-    )
-  })
-  await page.reload()
-  await page.getByRole('button', { name: 'Import browser tasks' }).click()
-  await createCategory(page, 'Work')
-  await page.getByRole('tab', { name: 'Uncategorized', exact: true }).click()
-  await expect(page.getByRole('checkbox', { name: 'Task saved before categories' })).toBeChecked()
-  await expect(page.getByRole('listitem').getByText('Critical', { exact: true })).toBeVisible()
-
-  await openTaskActions(page, 'Task saved before categories')
-  await page.getByLabel('Category for Task saved before categories').selectOption({ label: 'Work' })
-  // The task leaves this tab once the move is saved; a reload before that would cancel it.
-  await expect(page.getByRole('checkbox', { name: 'Task saved before categories' })).toBeHidden()
-  await page.reload()
-  await page.getByRole('tab', { name: 'Work', exact: true }).click()
-  await expect(page.getByRole('checkbox', { name: 'Task saved before categories' })).toBeChecked()
-})
-
 test('reveals category actions through the hover pencil, keyboard, and touch', async ({
   page,
   browser,
-  cloud,
 }, testInfo) => {
   await createCategory(page, 'Work')
   await createCategory(page, 'Personal')
@@ -401,7 +366,6 @@ test('reveals category actions through the hover pencil, keyboard, and touch', a
     hasTouch: true,
   })
   try {
-    await cloud.install(touchContext)
     const touchPage = await touchContext.newPage()
     await touchPage.goto(page.url())
     await login(touchPage)
