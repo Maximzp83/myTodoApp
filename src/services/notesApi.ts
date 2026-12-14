@@ -1,52 +1,89 @@
-import { isApiConfigured } from '@/services/http'
-import * as laravelNotesApi from '@/services/laravelNotesApi'
-import * as supabaseNotesApi from '@/services/supabaseNotesApi'
-import type { NoteDraft } from '@/types/note'
+import { ApiError, apiRequest, apiSend } from '@/services/http'
+import type { components } from '@/types/api'
+import type { Note, NoteDraft, NoteTab } from '@/types/note'
 
-// Notes move from Supabase to the Laravel API with the accounts (see auth.ts): a build
-// with VITE_API_URL uses Laravel. Supabase needs the owner's id in each query; Laravel
-// takes the account from the session.
+// Notes and their tabs in the Laravel API. It knows the account from the session.
+type Schemas = components['schemas']
 
-export function fetchNotesData(userId: string) {
-  return isApiConfigured
-    ? laravelNotesApi.fetchNotesData()
-    : supabaseNotesApi.fetchNotesData(userId)
+function toNote(resource: Schemas['NoteResource']): Note {
+  return {
+    id: resource.id,
+    tabId: resource.tabId,
+    title: resource.title,
+    content: resource.content,
+    createdAt: resource.createdAt,
+    position: resource.position,
+  }
 }
 
-export function createTab(userId: string, name: string) {
-  return isApiConfigured
-    ? laravelNotesApi.createTab(name)
-    : supabaseNotesApi.createTab(userId, name)
+function toNoteTab({ id, name }: Schemas['NoteTabResource']): NoteTab {
+  return { id, name }
 }
 
-export function renameTab(userId: string, id: string, name: string) {
-  return isApiConfigured
-    ? laravelNotesApi.renameTab(id, name)
-    : supabaseNotesApi.renameTab(userId, id, name)
+export async function fetchNotesData() {
+  const [tabs, notes] = await Promise.all([
+    apiRequest<Schemas['NoteTabResource'][]>('/note-tabs'),
+    apiRequest<Schemas['NoteResource'][]>('/notes'),
+  ])
+  return { tabs: tabs.map(toNoteTab), notes: notes.map(toNote) }
 }
 
-export function deleteTab(userId: string, id: string) {
-  return isApiConfigured ? laravelNotesApi.deleteTab(id) : supabaseNotesApi.deleteTab(userId, id)
+export async function createTab(name: string) {
+  const body: Schemas['NoteTabRequest'] = { name }
+  return toNoteTab(
+    await apiRequest<Schemas['NoteTabResource']>('/note-tabs', { method: 'POST', body }),
+  )
 }
 
-export function createNote(userId: string, draft: NoteDraft) {
-  return isApiConfigured
-    ? laravelNotesApi.createNote(draft)
-    : supabaseNotesApi.createNote(userId, draft)
+export async function renameTab(id: string, name: string) {
+  const body: Schemas['NoteTabRequest'] = { name }
+  return toNoteTab(
+    await apiRequest<Schemas['NoteTabResource']>(`/note-tabs/${id}`, { method: 'PATCH', body }),
+  )
 }
 
-export function updateNote(userId: string, id: string, draft: NoteDraft) {
-  return isApiConfigured
-    ? laravelNotesApi.updateNote(id, draft)
-    : supabaseNotesApi.updateNote(userId, id, draft)
+/** Its notes move to General. */
+export async function deleteTab(id: string) {
+  await apiSend(`/note-tabs/${id}`, { method: 'DELETE' })
+  return id
 }
 
-export function reorderNote(id: string, afterId: string | null) {
-  return isApiConfigured
-    ? laravelNotesApi.reorderNote(id, afterId)
-    : supabaseNotesApi.reorderNote(id, afterId)
+function noteBody(draft: NoteDraft): Schemas['NoteRequest'] {
+  return { tabId: draft.tabId, title: draft.title, content: draft.content }
 }
 
-export function deleteNote(userId: string, id: string) {
-  return isApiConfigured ? laravelNotesApi.deleteNote(id) : supabaseNotesApi.deleteNote(userId, id)
+export async function createNote(draft: NoteDraft) {
+  return toNote(
+    await apiRequest<Schemas['NoteResource']>('/notes', { method: 'POST', body: noteBody(draft) }),
+  )
+}
+
+export async function updateNote(id: string, draft: NoteDraft) {
+  return toNote(
+    await apiRequest<Schemas['NoteResource']>(`/notes/${id}`, {
+      method: 'PATCH',
+      body: noteBody(draft),
+    }),
+  )
+}
+
+// Places a note right after another one (at the top when afterId is null). The API
+// renumbers the account's notes and returns every note's new position.
+export async function reorderNote(id: string, afterId: string | null) {
+  const body: Schemas['MoveNoteRequest'] = { afterId }
+  const positions = await apiRequest<Schemas['NotePositionResource'][]>(`/notes/${id}/move`, {
+    method: 'POST',
+    body,
+  })
+  return new Map(positions.map((note) => [note.id, note.position]))
+}
+
+/** Returns the deleted ids; a note already deleted elsewhere counts as deleted. */
+export async function deleteNote(id: string) {
+  try {
+    await apiSend(`/notes/${id}`, { method: 'DELETE' })
+  } catch (cause) {
+    if (!(cause instanceof ApiError && cause.status === 404)) throw cause
+  }
+  return [id]
 }

@@ -56,7 +56,7 @@ describe('notes store', () => {
 
   it('loads tabs and notes for the signed-in account', async () => {
     const store = await readyStore()
-    expect(api.fetchNotesData).toHaveBeenCalledWith('account-a')
+    expect(api.fetchNotesData).toHaveBeenCalledWith()
     expect(store.tabs).toEqual([ideas])
     expect(store.notes).toEqual([first, second])
     expect(store.loaded).toBe(true)
@@ -67,7 +67,7 @@ describe('notes store', () => {
     const work = { id: 'tab-work', name: 'Work' }
     vi.mocked(api.createTab).mockResolvedValue(work)
     expect(await store.addTab('  Work  ')).toEqual(work)
-    expect(api.createTab).toHaveBeenCalledExactlyOnceWith('account-a', 'Work')
+    expect(api.createTab).toHaveBeenCalledExactlyOnceWith('Work')
     expect(store.tabs).toEqual([ideas, work])
 
     expect(await store.addTab(' ideas ')).toBeNull()
@@ -81,7 +81,7 @@ describe('notes store', () => {
     const store = await readyStore([], [ideas, { id: 'tab-work', name: 'Work' }])
     vi.mocked(api.renameTab).mockResolvedValue({ ...ideas, name: 'Plans' })
     expect(await store.renameTab(ideas.id, ' Plans ')).toBe(true)
-    expect(api.renameTab).toHaveBeenCalledExactlyOnceWith('account-a', ideas.id, 'Plans')
+    expect(api.renameTab).toHaveBeenCalledExactlyOnceWith(ideas.id, 'Plans')
     expect(store.tabs[0]?.name).toBe('Plans')
 
     expect(await store.renameTab(ideas.id, 'Plans')).toBe(false)
@@ -94,7 +94,7 @@ describe('notes store', () => {
   it('moves the notes of a deleted tab to General after pending saves finish', async () => {
     const store = await readyStore()
     let releaseSave: () => void = () => undefined
-    vi.mocked(api.updateNote).mockImplementation(async (_owner, id, draft) => {
+    vi.mocked(api.updateNote).mockImplementation(async (id, draft) => {
       await new Promise<void>((resolve) => (releaseSave = resolve))
       return { ...first, id, ...draft }
     })
@@ -112,7 +112,7 @@ describe('notes store', () => {
     releaseSave()
     expect(await save).toBe(true)
     expect(await removal).toBe(true)
-    expect(api.deleteTab).toHaveBeenCalledExactlyOnceWith('account-a', ideas.id)
+    expect(api.deleteTab).toHaveBeenCalledExactlyOnceWith(ideas.id)
     expect(store.tabs).toEqual([])
     expect(store.notes[0]).toMatchObject({ id: first.id, tabId: null, title: 'Edited' })
   })
@@ -134,7 +134,7 @@ describe('notes store', () => {
     expect(await store.addNote({ tabId: ideas.id, title: '  Plan ', content: ' body ' })).toEqual(
       created,
     )
-    expect(api.createNote).toHaveBeenCalledExactlyOnceWith('account-a', {
+    expect(api.createNote).toHaveBeenCalledExactlyOnceWith({
       tabId: ideas.id,
       title: 'Plan',
       content: ' body ',
@@ -161,12 +161,12 @@ describe('notes store', () => {
     const calls: string[] = []
     let releaseFirst: () => void = () => undefined
     vi.mocked(api.updateNote)
-      .mockImplementationOnce(async (_owner, id, draft) => {
+      .mockImplementationOnce(async (id, draft) => {
         calls.push(draft.content)
         await new Promise<void>((resolve) => (releaseFirst = resolve))
         return { ...first, id, ...draft }
       })
-      .mockImplementationOnce(async (_owner, id, draft) => {
+      .mockImplementationOnce(async (id, draft) => {
         calls.push(draft.content)
         return { ...first, id, ...draft }
       })
@@ -192,14 +192,14 @@ describe('notes store', () => {
 
   it('moves a note to another tab or General and rejects unknown tabs', async () => {
     const store = await readyStore()
-    vi.mocked(api.updateNote).mockImplementation(async (_owner, id, draft) => ({
+    vi.mocked(api.updateNote).mockImplementation(async (id, draft) => ({
       ...first,
       id,
       ...draft,
     }))
     const draft = { title: first.title, content: first.content }
     expect(await store.updateNote(first.id, { ...draft, tabId: null })).toBe(true)
-    expect(api.updateNote).toHaveBeenLastCalledWith('account-a', first.id, {
+    expect(api.updateNote).toHaveBeenLastCalledWith(first.id, {
       ...draft,
       tabId: null,
     })
@@ -227,7 +227,7 @@ describe('notes store', () => {
   it('deletes a note after its in-flight save and skips later saves', async () => {
     const store = await readyStore()
     let releaseSave: () => void = () => undefined
-    vi.mocked(api.updateNote).mockImplementation(async (_owner, id, draft) => {
+    vi.mocked(api.updateNote).mockImplementation(async (id, draft) => {
       await new Promise<void>((resolve) => (releaseSave = resolve))
       return { ...first, id, ...draft }
     })
@@ -247,7 +247,7 @@ describe('notes store', () => {
     releaseSave()
     expect(await save).toBe(true)
     expect(await removal).toBe(true)
-    expect(api.deleteNote).toHaveBeenCalledExactlyOnceWith('account-a', first.id)
+    expect(api.deleteNote).toHaveBeenCalledExactlyOnceWith(first.id)
     expect(api.updateNote).toHaveBeenCalledTimes(1)
     expect(store.notes).toEqual([second])
     expect(store.removingIds.size).toBe(0)
@@ -368,7 +368,7 @@ describe('notes store', () => {
           ['b', 3],
         ]),
       )
-      vi.mocked(api.updateNote).mockImplementation(async (_owner, id, draft) => ({
+      vi.mocked(api.updateNote).mockImplementation(async (id, draft) => ({
         ...second,
         ...draft,
         id,

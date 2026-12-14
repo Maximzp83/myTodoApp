@@ -23,9 +23,7 @@ jobs:
       id-token: write
     env:
       PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
-      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
-      # /api switches the app from Supabase to the Laravel API (docs/data-migration.md).
+      # /api: the Laravel API, which Firebase Hosting serves on the site's own origin.
       VITE_API_URL: ${{ vars.VITE_API_URL }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -36,8 +34,7 @@ jobs:
       - name: Check configuration
         run: |
           test -n "$PROJECT_ID" || { echo "Set up Google Cloud as described in docs/backend-deploy.md."; exit 1; }
-          test -n "$VITE_SUPABASE_URL" || { echo "Set VITE_SUPABASE_URL in repository variables."; exit 1; }
-          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "Set VITE_SUPABASE_PUBLISHABLE_KEY in repository variables."; exit 1; }
+          test -n "$VITE_API_URL" || { echo "Set VITE_API_URL to /api in repository variables."; exit 1; }
       - run: npm ci
       # Also builds dist with the base path /.
       - run: npm run verify

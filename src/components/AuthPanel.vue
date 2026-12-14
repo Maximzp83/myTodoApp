@@ -5,7 +5,6 @@ import type { AuthMode } from '@/types/auth'
 defineProps<{
   busy: boolean
   configured: boolean
-  canResetPassword?: boolean
   error: string
   notice: string
 }>()
@@ -107,7 +106,7 @@ function submit() {
       </fieldset>
     </form>
     <button
-      v-if="canResetPassword && mode === 'sign-in'"
+      v-if="mode === 'sign-in'"
       class="auth-panel__link"
       type="button"
       :disabled="busy"

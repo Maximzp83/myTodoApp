@@ -52,7 +52,6 @@ export const useNotesStore = defineStore('notes', () => {
 
   async function refresh() {
     if (!userId.value || loading.value) return
-    const id = userId.value
     const version = accountVersion
     loading.value = true
     error.value = ''
@@ -60,7 +59,7 @@ export const useNotesStore = defineStore('notes', () => {
       if (pendingSaves.size > 0) await Promise.all(pendingSaves.values())
       await reorderQueue
       if (version !== accountVersion) return
-      const data = await notesApi.fetchNotesData(id)
+      const data = await notesApi.fetchNotesData()
       if (version !== accountVersion) return
       tabs.value = data.tabs
       notes.value = data.notes
@@ -95,11 +94,10 @@ export const useNotesStore = defineStore('notes', () => {
   }
 
   async function mutateTabs<T>(
-    operation: (owner: string) => Promise<T>,
+    operation: () => Promise<T>,
     commit: (result: T) => void,
   ): Promise<T | null> {
     if (!userId.value || !loaded.value || tabSaving.value) return null
-    const owner = userId.value
     const version = accountVersion
     tabSaving.value = true
     error.value = ''
@@ -107,7 +105,7 @@ export const useNotesStore = defineStore('notes', () => {
       // A late save response must not bring back the tab id of a deleted tab.
       if (pendingSaves.size > 0) await Promise.all(pendingSaves.values())
       if (version !== accountVersion) return null
-      const result = await operation(owner)
+      const result = await operation()
       if (version !== accountVersion) return null
       commit(result)
       return result
@@ -124,7 +122,7 @@ export const useNotesStore = defineStore('notes', () => {
     const trimmedName = name.trim()
     if (!isValidTabName(trimmedName)) return null
     return mutateTabs(
-      (owner) => notesApi.createTab(owner, trimmedName),
+      () => notesApi.createTab(trimmedName),
       (tab) => {
         tabs.value.push(tab)
       },
@@ -136,7 +134,7 @@ export const useNotesStore = defineStore('notes', () => {
     const trimmedName = name.trim()
     if (!tab || trimmedName === tab.name || !isValidTabName(trimmedName, id)) return false
     const result = await mutateTabs(
-      (owner) => notesApi.renameTab(owner, id, trimmedName),
+      () => notesApi.renameTab(id, trimmedName),
       (updated) => {
         tabs.value = tabs.value.map((item) => (item.id === updated.id ? updated : item))
       },
@@ -147,7 +145,7 @@ export const useNotesStore = defineStore('notes', () => {
   async function removeTab(id: string) {
     if (!tabs.value.some((tab) => tab.id === id)) return false
     const result = await mutateTabs(
-      (owner) => notesApi.deleteTab(owner, id),
+      () => notesApi.deleteTab(id),
       (deletedId) => {
         tabs.value = tabs.value.filter((tab) => tab.id !== deletedId)
         notes.value = notes.value.map((note) =>
@@ -161,12 +159,11 @@ export const useNotesStore = defineStore('notes', () => {
   async function addNote(draft: NoteDraft) {
     const normalized = normalizeDraft(draft)
     if (!userId.value || !loaded.value || creating.value || !normalized) return null
-    const owner = userId.value
     const version = accountVersion
     creating.value = true
     error.value = ''
     try {
-      const note = await notesApi.createNote(owner, normalized)
+      const note = await notesApi.createNote(normalized)
       if (version !== accountVersion) return null
       notes.value.unshift(note)
       return note
@@ -187,13 +184,12 @@ export const useNotesStore = defineStore('notes', () => {
     const normalized = normalizeDraft(draft)
     if (!userId.value || !loaded.value || !normalized || !isAvailable(id))
       return Promise.resolve(false)
-    const owner = userId.value
     const version = accountVersion
     const previous = pendingSaves.get(id) ?? Promise.resolve(true)
     const pending = previous.then(async () => {
       if (version !== accountVersion || !isAvailable(id)) return false
       try {
-        const updated = await notesApi.updateNote(owner, id, normalized)
+        const updated = await notesApi.updateNote(id, normalized)
         if (version !== accountVersion) return false
         // Positions change only through reorders and refresh, so a save cannot undo a move.
         notes.value = notes.value.map((note) =>
@@ -216,7 +212,6 @@ export const useNotesStore = defineStore('notes', () => {
 
   async function removeNote(id: string) {
     if (!userId.value || !loaded.value || !isAvailable(id)) return false
-    const owner = userId.value
     const version = accountVersion
     removingIds.value.add(id)
     error.value = ''
@@ -224,7 +219,7 @@ export const useNotesStore = defineStore('notes', () => {
       await pendingSaves.get(id)
       await reorderQueue
       if (version !== accountVersion) return false
-      const deletedIds = await notesApi.deleteNote(owner, id)
+      const deletedIds = await notesApi.deleteNote(id)
       if (version !== accountVersion) return false
       notes.value = notes.value.filter((note) => !deletedIds.includes(note.id))
       return true

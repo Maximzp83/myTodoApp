@@ -1,74 +1,94 @@
-import { isApiConfigured } from '@/services/http'
-import * as laravelTodoApi from '@/services/laravelTodoApi'
-import * as supabaseTodoApi from '@/services/supabaseTodoApi'
-import type { TodoCategoryFilter } from '@/types/category'
-import type { TodoPriorityId } from '@/types/todo'
+import { ApiError, apiRequest, apiSend } from '@/services/http'
+import type { components } from '@/types/api'
+import type { TodoCategory, TodoCategoryFilter } from '@/types/category'
+import { isTodoPriorityId, type Todo, type TodoPriorityId } from '@/types/todo'
 
-// Tasks and categories move from Supabase to the Laravel API with the accounts (see
-// auth.ts): a build with VITE_API_URL uses Laravel. Supabase needs the owner's id in each
-// query; Laravel takes the account from the session.
+// Tasks and categories in the Laravel API. It knows the account from the session.
+type Schemas = components['schemas']
 
-export function fetchAccountData(userId: string) {
-  return isApiConfigured
-    ? laravelTodoApi.fetchAccountData()
-    : supabaseTodoApi.fetchAccountData(userId)
+function toTodo(resource: Schemas['TodoResource']): Todo {
+  if (!isTodoPriorityId(resource.priorityId)) throw new Error('A task has an unsupported priority.')
+  return {
+    id: resource.id,
+    title: resource.title,
+    completed: resource.completed,
+    createdAt: resource.createdAt,
+    priorityId: resource.priorityId,
+    categoryId: resource.categoryId,
+    note: resource.note,
+  }
 }
 
-export function createCategory(userId: string, name: string) {
-  return isApiConfigured
-    ? laravelTodoApi.createCategory(name)
-    : supabaseTodoApi.createCategory(userId, name)
+function toCategory({ id, name }: Schemas['CategoryResource']): TodoCategory {
+  return { id, name }
 }
 
-export function renameCategory(userId: string, id: string, name: string) {
-  return isApiConfigured
-    ? laravelTodoApi.renameCategory(id, name)
-    : supabaseTodoApi.renameCategory(userId, id, name)
+export async function fetchAccountData() {
+  const [categories, todos] = await Promise.all([
+    apiRequest<Schemas['CategoryResource'][]>('/categories'),
+    apiRequest<Schemas['TodoResource'][]>('/todos'),
+  ])
+  return { categories: categories.map(toCategory), todos: todos.map(toTodo) }
 }
 
-export function deleteCategory(userId: string, id: string) {
-  return isApiConfigured
-    ? laravelTodoApi.deleteCategory(id)
-    : supabaseTodoApi.deleteCategory(userId, id)
+export async function createCategory(name: string) {
+  const body: Schemas['CategoryRequest'] = { name }
+  return toCategory(
+    await apiRequest<Schemas['CategoryResource']>('/categories', { method: 'POST', body }),
+  )
 }
 
-export function createTodo(
-  userId: string,
+export async function renameCategory(id: string, name: string) {
+  const body: Schemas['CategoryRequest'] = { name }
+  return toCategory(
+    await apiRequest<Schemas['CategoryResource']>(`/categories/${id}`, { method: 'PATCH', body }),
+  )
+}
+
+/** Its tasks stay, without a category. */
+export async function deleteCategory(id: string) {
+  await apiSend(`/categories/${id}`, { method: 'DELETE' })
+  return id
+}
+
+export async function createTodo(
   title: string,
   priorityId: TodoPriorityId,
   categoryId: string | null,
 ) {
-  return isApiConfigured
-    ? laravelTodoApi.createTodo(title, priorityId, categoryId)
-    : supabaseTodoApi.createTodo(userId, title, priorityId, categoryId)
+  const body: Schemas['StoreTodoRequest'] = { title, priorityId, categoryId }
+  return toTodo(await apiRequest<Schemas['TodoResource']>('/todos', { method: 'POST', body }))
 }
 
-export function updateTodo(
-  userId: string,
+export async function updateTodo(
   id: string,
   changes: { completed?: boolean; category_id?: string | null; note?: string | null },
 ) {
-  return isApiConfigured
-    ? laravelTodoApi.updateTodo(id, changes)
-    : supabaseTodoApi.updateTodo(userId, id, changes)
+  // Only the fields that change are sent.
+  const body: Schemas['UpdateTodoRequest'] = {}
+  if (changes.completed !== undefined) body.completed = changes.completed
+  if ('category_id' in changes) body.categoryId = changes.category_id ?? null
+  if ('note' in changes) body.note = changes.note ?? null
+  return toTodo(
+    await apiRequest<Schemas['TodoResource']>(`/todos/${id}`, { method: 'PATCH', body }),
+  )
 }
 
-export function deleteTodo(userId: string, id: string) {
-  return isApiConfigured ? laravelTodoApi.deleteTodo(id) : supabaseTodoApi.deleteTodo(userId, id)
+/** Returns the deleted ids; a task already deleted elsewhere counts as deleted. */
+export async function deleteTodo(id: string) {
+  try {
+    await apiSend(`/todos/${id}`, { method: 'DELETE' })
+  } catch (cause) {
+    if (!(cause instanceof ApiError && cause.status === 404)) throw cause
+  }
+  return [id]
 }
 
-export function deleteCompleted(userId: string, categoryId: TodoCategoryFilter) {
-  return isApiConfigured
-    ? laravelTodoApi.deleteCompleted(categoryId)
-    : supabaseTodoApi.deleteCompleted(userId, categoryId)
-}
-
-/** Tasks from the version without accounts; the Laravel API does not import them. */
-export function hasBrowserData() {
-  return isApiConfigured ? false : supabaseTodoApi.hasBrowserData()
-}
-
-export function importBrowserData(userId: string) {
-  if (isApiConfigured) throw new Error('Importing browser tasks is not available.')
-  return supabaseTodoApi.importBrowserData(userId)
+export async function deleteCompleted(categoryId: TodoCategoryFilter) {
+  const query =
+    categoryId === undefined ? '' : `?${new URLSearchParams({ category: categoryId ?? 'none' })}`
+  const { deletedIds } = await apiRequest<{ deletedIds: string[] }>(`/todos/completed${query}`, {
+    method: 'DELETE',
+  })
+  return deletedIds
 }

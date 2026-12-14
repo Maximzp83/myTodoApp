@@ -11,7 +11,6 @@ export const useAuthStore = defineStore('auth', () => {
   const error = ref('')
   const notice = ref('')
   const configured = authService.isAuthConfigured
-  const canResetPassword = authService.canResetPassword
   /** A reset link opened in this tab, until the new password is saved or dismissed. */
   const passwordReset = ref<PasswordReset | null>(null)
   let initializing = false
@@ -134,7 +133,6 @@ export const useAuthStore = defineStore('auth', () => {
     initialized,
     busy,
     configured,
-    canResetPassword,
     passwordReset,
     error,
     notice,

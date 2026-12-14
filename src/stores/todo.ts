@@ -20,15 +20,7 @@ export const useTodoStore = defineStore('todos', () => {
   const loaded = ref(false)
   const error = ref('')
   const userId = ref<string | null>(null)
-  const browserDataAvailable = ref(todoApi.hasBrowserData())
   const busy = computed(() => loading.value || saving.value)
-  const canImport = computed(
-    () =>
-      loaded.value &&
-      browserDataAvailable.value &&
-      todos.value.length === 0 &&
-      categories.value.length === 0,
-  )
   let accountVersion = 0
   const pendingToggles = new Map<string, Promise<void>>()
 
@@ -48,7 +40,6 @@ export const useTodoStore = defineStore('todos', () => {
 
   async function refresh() {
     if (!userId.value || busy.value) return
-    const id = userId.value
     const version = accountVersion
     loading.value = true
     error.value = ''
@@ -56,7 +47,7 @@ export const useTodoStore = defineStore('todos', () => {
       // Fetch only after pending toggles settle, so a stale read cannot undo them.
       if (pendingToggles.size > 0) await Promise.all(pendingToggles.values())
       if (version !== accountVersion) return
-      const data = await todoApi.fetchAccountData(id)
+      const data = await todoApi.fetchAccountData()
       if (version !== accountVersion) return
       todos.value = data.todos
       categories.value = data.categories
@@ -70,11 +61,10 @@ export const useTodoStore = defineStore('todos', () => {
   }
 
   async function mutate<T>(
-    operation: (id: string) => Promise<T>,
+    operation: () => Promise<T>,
     commit: (result: T) => void,
   ): Promise<T | null> {
     if (!userId.value || !loaded.value || busy.value) return null
-    const id = userId.value
     const version = accountVersion
     saving.value = true
     error.value = ''
@@ -82,7 +72,7 @@ export const useTodoStore = defineStore('todos', () => {
       // For example, Clear completed must see confirmed completion on the server.
       if (pendingToggles.size > 0) await Promise.all(pendingToggles.values())
       if (version !== accountVersion) return null
-      const result = await operation(id)
+      const result = await operation()
       if (version !== accountVersion) return null
       commit(result)
       return result
@@ -108,7 +98,7 @@ export const useTodoStore = defineStore('todos', () => {
     )
       return null
     return mutate(
-      (id) => todoApi.createCategory(id, trimmedName),
+      () => todoApi.createCategory(trimmedName),
       (category) => {
         categories.value.push(category)
       },
@@ -129,7 +119,7 @@ export const useTodoStore = defineStore('todos', () => {
     )
       return false
     const result = await mutate(
-      (id) => todoApi.createTodo(id, trimmedTitle, priorityId, categoryId),
+      () => todoApi.createTodo(trimmedTitle, priorityId, categoryId),
       (todo) => {
         todos.value.push(todo)
       },
@@ -151,7 +141,7 @@ export const useTodoStore = defineStore('todos', () => {
     )
       return false
     const result = await mutate(
-      (owner) => todoApi.renameCategory(owner, id, trimmedName),
+      () => todoApi.renameCategory(id, trimmedName),
       (updated) => {
         categories.value = categories.value.map((item) => (item.id === updated.id ? updated : item))
       },
@@ -162,7 +152,7 @@ export const useTodoStore = defineStore('todos', () => {
   async function removeCategory(id: string) {
     if (!categories.value.some((category) => category.id === id)) return false
     const result = await mutate(
-      (owner) => todoApi.deleteCategory(owner, id),
+      () => todoApi.deleteCategory(id),
       (deletedId) => {
         categories.value = categories.value.filter((category) => category.id !== deletedId)
         todos.value = todos.value.map((todo) =>
@@ -179,7 +169,7 @@ export const useTodoStore = defineStore('todos', () => {
 
   async function removeTodo(id: string) {
     if (!todos.value.some((todo) => todo.id === id)) return
-    await mutate((owner) => todoApi.deleteTodo(owner, id), removeIds)
+    await mutate(() => todoApi.deleteTodo(id), removeIds)
   }
 
   function replaceTodo(updatedTodo: Todo) {
@@ -190,7 +180,6 @@ export const useTodoStore = defineStore('todos', () => {
     if (!userId.value || !loaded.value || busy.value || togglingIds.value.has(id)) return
     const todo = todos.value.find((item) => item.id === id)
     if (!todo) return
-    const owner = userId.value
     const version = accountVersion
     const previousCompleted = todo.completed
     togglingIds.value.add(id)
@@ -199,7 +188,7 @@ export const useTodoStore = defineStore('todos', () => {
 
     const pending = (async () => {
       try {
-        const updated = await todoApi.updateTodo(owner, id, { completed: !previousCompleted })
+        const updated = await todoApi.updateTodo(id, { completed: !previousCompleted })
         if (version !== accountVersion) return
         replaceTodo(updated)
       } catch (cause) {
@@ -221,7 +210,7 @@ export const useTodoStore = defineStore('todos', () => {
   async function moveTodo(id: string, categoryId: string | null) {
     const todo = todos.value.find((item) => item.id === id)
     if (!todo || !isKnownCategory(categoryId) || todo.categoryId === categoryId) return
-    await mutate((owner) => todoApi.updateTodo(owner, id, { category_id: categoryId }), replaceTodo)
+    await mutate(() => todoApi.updateTodo(id, { category_id: categoryId }), replaceTodo)
   }
 
   async function updateTodoNote(id: string, note: string) {
@@ -229,10 +218,7 @@ export const useTodoStore = defineStore('todos', () => {
     const nextNote = note.trim().length > 0 ? note : null
     if (!todo || (nextNote?.length ?? 0) > MAX_TODO_NOTE_LENGTH) return false
     if (todo.note === nextNote) return true
-    const result = await mutate(
-      (owner) => todoApi.updateTodo(owner, id, { note: nextNote }),
-      replaceTodo,
-    )
+    const result = await mutate(() => todoApi.updateTodo(id, { note: nextNote }), replaceTodo)
     return result !== null
   }
 
@@ -243,21 +229,7 @@ export const useTodoStore = defineStore('todos', () => {
       )
     )
       return
-    await mutate((owner) => todoApi.deleteCompleted(owner, categoryId), removeIds)
-  }
-
-  async function importLocalData() {
-    if (!canImport.value) return
-    const result = await mutate(
-      async (id) => {
-        await todoApi.importBrowserData(id)
-        return true
-      },
-      () => {
-        browserDataAvailable.value = false
-      },
-    )
-    if (result) await refresh()
+    await mutate(() => todoApi.deleteCompleted(categoryId), removeIds)
   }
 
   return {
@@ -269,7 +241,6 @@ export const useTodoStore = defineStore('todos', () => {
     loaded,
     busy,
     error,
-    canImport,
     setAccount,
     refresh,
     addCategory,
@@ -281,6 +252,5 @@ export const useTodoStore = defineStore('todos', () => {
     moveTodo,
     updateTodoNote,
     clearCompleted,
-    importLocalData,
   }
 })

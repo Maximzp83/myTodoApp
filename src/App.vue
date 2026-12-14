@@ -143,7 +143,6 @@ const themeLabel = computed(() =>
         <AuthPanel
           :busy="authStore.busy"
           :configured="authStore.configured"
-          :can-reset-password="authStore.canResetPassword"
           :error="authStore.error"
           :notice="authStore.notice"
           @submit="authStore.authenticate"

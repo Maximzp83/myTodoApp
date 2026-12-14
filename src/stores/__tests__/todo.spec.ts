@@ -48,10 +48,9 @@ async function readyStore(todos: Todo[] = [], categories = [work]) {
   return store
 }
 
-describe('cloud Todo store', () => {
+describe('Todo store', () => {
   beforeEach(() => {
     vi.resetAllMocks()
-    vi.mocked(api.hasBrowserData).mockReturnValue(false)
     setActivePinia(createPinia())
   })
 
@@ -66,7 +65,7 @@ describe('cloud Todo store', () => {
 
   it('loads tasks and categories for the signed-in account', async () => {
     const store = await readyStore([activeTodo])
-    expect(api.fetchAccountData).toHaveBeenCalledWith('account-a')
+    expect(api.fetchAccountData).toHaveBeenCalledWith()
     expect(store.todos).toEqual([activeTodo])
     expect(store.categories).toEqual([work])
     expect(store.loaded).toBe(true)
@@ -83,7 +82,6 @@ describe('cloud Todo store', () => {
     vi.mocked(api.createTodo).mockResolvedValue(saved)
     expect(await store.addTodo('  Learn Pinia  ', TodoPriorityId.High, work.id)).toBe(true)
     expect(api.createTodo).toHaveBeenCalledExactlyOnceWith(
-      'account-a',
       'Learn Pinia',
       TodoPriorityId.High,
       work.id,
@@ -104,7 +102,7 @@ describe('cloud Todo store', () => {
     const store = await readyStore([], [])
     vi.mocked(api.createCategory).mockResolvedValue(work)
     expect(await store.addCategory('  Work  ')).toEqual(work)
-    expect(api.createCategory).toHaveBeenCalledExactlyOnceWith('account-a', 'Work')
+    expect(api.createCategory).toHaveBeenCalledExactlyOnceWith('Work')
     expect(await store.addCategory('wOrK')).toBeNull()
     expect(await store.addCategory(' ')).toBeNull()
     expect(await store.addCategory('a'.repeat(51))).toBeNull()
@@ -131,7 +129,7 @@ describe('cloud Todo store', () => {
     expect(store.busy).toBe(false)
     expect(store.saving).toBe(false)
     await store.toggleTodo(activeTodo.id)
-    expect(api.updateTodo).toHaveBeenCalledExactlyOnceWith('account-a', activeTodo.id, {
+    expect(api.updateTodo).toHaveBeenCalledExactlyOnceWith(activeTodo.id, {
       completed: true,
     })
     update.resolve({ ...activeTodo, completed: true })
@@ -201,7 +199,7 @@ describe('cloud Todo store', () => {
     expect(api.deleteCompleted).not.toHaveBeenCalled()
     update.resolve({ ...activeTodo, completed: true })
     await Promise.all([saving, clearing])
-    expect(api.deleteCompleted).toHaveBeenCalledExactlyOnceWith('account-a', undefined)
+    expect(api.deleteCompleted).toHaveBeenCalledExactlyOnceWith(undefined)
     expect(store.todos).toEqual([])
   })
 
@@ -234,7 +232,7 @@ describe('cloud Todo store', () => {
     const store = await readyStore([task])
     vi.mocked(api.renameCategory).mockResolvedValue({ ...work, name: 'Projects' })
     expect(await store.renameCategory(work.id, '  Projects  ')).toBe(true)
-    expect(api.renameCategory).toHaveBeenCalledExactlyOnceWith('account-a', work.id, 'Projects')
+    expect(api.renameCategory).toHaveBeenCalledExactlyOnceWith(work.id, 'Projects')
     expect(store.categories).toEqual([{ ...work, name: 'Projects' }])
     expect(store.todos).toEqual([task])
   })
@@ -260,7 +258,7 @@ describe('cloud Todo store', () => {
     const store = await readyStore([workTask, doneWorkTask, otherTask], [work, personal])
     vi.mocked(api.deleteCategory).mockResolvedValue(work.id)
     expect(await store.removeCategory(work.id)).toBe(true)
-    expect(api.deleteCategory).toHaveBeenCalledExactlyOnceWith('account-a', work.id)
+    expect(api.deleteCategory).toHaveBeenCalledExactlyOnceWith(work.id)
     expect(store.categories).toEqual([personal])
     expect(store.todos).toEqual([
       { ...workTask, categoryId: null },
@@ -314,7 +312,7 @@ describe('cloud Todo store', () => {
     expect(store.todos[0]?.completed).toBe(true)
     await store.moveTodo(activeTodo.id, work.id)
     expect(store.todos[0]?.categoryId).toBe(work.id)
-    expect(api.updateTodo).toHaveBeenLastCalledWith('account-a', activeTodo.id, {
+    expect(api.updateTodo).toHaveBeenLastCalledWith(activeTodo.id, {
       category_id: work.id,
     })
   })
@@ -323,7 +321,7 @@ describe('cloud Todo store', () => {
     const store = await readyStore([activeTodo])
     vi.mocked(api.updateTodo).mockResolvedValueOnce({ ...activeTodo, note: 'Call Anna\nat 5' })
     expect(await store.updateTodoNote(activeTodo.id, 'Call Anna\nat 5')).toBe(true)
-    expect(api.updateTodo).toHaveBeenLastCalledWith('account-a', activeTodo.id, {
+    expect(api.updateTodo).toHaveBeenLastCalledWith(activeTodo.id, {
       note: 'Call Anna\nat 5',
     })
     expect(store.todos[0]?.note).toBe('Call Anna\nat 5')
@@ -333,7 +331,7 @@ describe('cloud Todo store', () => {
 
     vi.mocked(api.updateTodo).mockResolvedValueOnce(activeTodo)
     expect(await store.updateTodoNote(activeTodo.id, '  \n ')).toBe(true)
-    expect(api.updateTodo).toHaveBeenLastCalledWith('account-a', activeTodo.id, { note: null })
+    expect(api.updateTodo).toHaveBeenLastCalledWith(activeTodo.id, { note: null })
     expect(store.todos[0]?.note).toBeNull()
 
     expect(await store.updateTodoNote(activeTodo.id, 'x'.repeat(2001))).toBe(false)
@@ -353,11 +351,11 @@ describe('cloud Todo store', () => {
     const store = await readyStore([activeTodo, completedTodo, workCompleted])
     vi.mocked(api.deleteCompleted).mockResolvedValue([workCompleted.id])
     await store.clearCompleted(work.id)
-    expect(api.deleteCompleted).toHaveBeenCalledWith('account-a', work.id)
+    expect(api.deleteCompleted).toHaveBeenCalledWith(work.id)
     expect(store.todos).toEqual([activeTodo, completedTodo])
     vi.mocked(api.deleteCompleted).mockResolvedValue([completedTodo.id])
     await store.clearCompleted(null)
-    expect(api.deleteCompleted).toHaveBeenLastCalledWith('account-a', null)
+    expect(api.deleteCompleted).toHaveBeenLastCalledWith(null)
   })
 
   it('ignores unchanged or invalid operations', async () => {
@@ -430,17 +428,5 @@ describe('cloud Todo store', () => {
     await store.refresh()
     expect(store.todos).toEqual([activeTodo])
     expect(store.error).toBe('')
-  })
-
-  it('allows explicit browser import only into an empty, loaded account', async () => {
-    vi.mocked(api.hasBrowserData).mockReturnValue(true)
-    const store = await readyStore([], [])
-    expect(store.canImport).toBe(true)
-    vi.mocked(api.importBrowserData).mockResolvedValue()
-    vi.mocked(api.fetchAccountData).mockResolvedValue({ todos: [activeTodo], categories: [] })
-    await store.importLocalData()
-    expect(api.importBrowserData).toHaveBeenCalledExactlyOnceWith('account-a')
-    expect(store.todos).toEqual([activeTodo])
-    expect(store.canImport).toBe(false)
   })
 })

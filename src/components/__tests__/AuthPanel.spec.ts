@@ -25,9 +25,9 @@ describe('AuthPanel', () => {
     expect(wrapper.get<HTMLFieldSetElement>('fieldset').element.disabled).toBe(true)
   })
 
-  it('asks for a reset link by email when resets are possible', async () => {
+  it('asks for a reset link by email', async () => {
     const wrapper = mount(AuthPanel, {
-      props: { busy: false, configured: true, canResetPassword: true, error: '', notice: '' },
+      props: { busy: false, configured: true, error: '', notice: '' },
     })
     const control = (name: string) => {
       const button = wrapper.findAll('button').find((item) => item.text() === name)
@@ -45,12 +45,5 @@ describe('AuthPanel', () => {
 
     await control('Back to sign in').trigger('click')
     expect(wrapper.find('#account-password').exists()).toBe(true)
-  })
-
-  it('does not offer a reset link when resets are not possible', () => {
-    const wrapper = mount(AuthPanel, {
-      props: { busy: false, configured: true, error: '', notice: '' },
-    })
-    expect(wrapper.text()).not.toContain('Forgot your password?')
   })
 })

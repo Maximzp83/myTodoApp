@@ -11,7 +11,7 @@ import {
   fetchNotesData,
   reorderNote,
   updateNote,
-} from '@/services/laravelNotesApi'
+} from '@/services/notesApi'
 import type { components } from '@/types/api'
 
 const fetchMock = vi.fn<typeof fetch>()

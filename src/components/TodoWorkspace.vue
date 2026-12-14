@@ -143,17 +143,6 @@ async function removeCategory(id: string) {
   </p>
   <!-- <p v-if="todoStore.loading" class="account-message" role="status">Loading your tasks…</p> -->
   <!-- <p v-else-if="todoStore.saving" class="account-message" role="status">Saving changes…</p> -->
-  <div v-if="todoStore.canImport" class="browser-import">
-    <p>This browser has tasks from the earlier version. Import them into this account?</p>
-    <button
-      class="button button--secondary"
-      type="button"
-      :disabled="todoStore.busy"
-      @click="todoStore.importLocalData"
-    >
-      Import browser tasks
-    </button>
-  </div>
   <fieldset
     class="workspace"
     :disabled="todoStore.busy || !todoStore.loaded || accountBusy"

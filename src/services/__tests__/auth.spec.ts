@@ -14,7 +14,7 @@ import {
   takePasswordReset,
   requestPasswordReset,
   resetPassword,
-} from '@/services/laravelAuth'
+} from '@/services/auth'
 import type { AccountUser } from '@/types/auth'
 
 const fetchMock = vi.fn<typeof fetch>()

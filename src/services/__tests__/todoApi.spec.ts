@@ -12,7 +12,7 @@ import {
   fetchAccountData,
   renameCategory,
   updateTodo,
-} from '@/services/laravelTodoApi'
+} from '@/services/todoApi'
 import type { components } from '@/types/api'
 import { TodoPriorityId } from '@/types/todo'
 

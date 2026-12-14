@@ -5,7 +5,10 @@ import { useAuthStore } from '@/stores/auth'
 import type { AccountUser } from '@/types/auth'
 
 vi.mock('@/services/auth')
-vi.mock('@/services/supabase', () => ({ isCloudConfigured: true }))
+vi.mock('@/services/http', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/http')>()),
+  isApiConfigured: true,
+}))
 const user: AccountUser = { id: 'account-a', email: 'a@example.com' }
 let notify: (user: AccountUser | null) => void
 
