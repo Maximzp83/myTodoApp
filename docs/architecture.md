@@ -44,20 +44,18 @@ since the router's first navigation would write them back.
 
 ## Services
 
-todoStorage.ts is responsible for reading and writing Todo data to localStorage.
+`auth.ts`, `todoApi.ts`, and `notesApi.ts` call the Laravel API through `http.ts`.
+`themeStorage.ts` and `noteViewStorage.ts` keep preferences in localStorage.
 
 ## Backend
 
-The data currently lives in Supabase. A Laravel API in `backend/` is being built to
-replace it (ADR-007); its rules are in `backend/AGENTS.md` and its deployment in
-`backend-deploy.md`.
+The data lives in the Laravel API in `backend/` (ADR-007, ADR-012); its rules are in
+`backend/AGENTS.md` and its deployment in `backend-deploy.md`.
 
-The API handles accounts (ADR-009), categories, tasks, notes, and tabs. When
-`VITE_API_URL` is set, `src/services/auth.ts`, `todoApi.ts`, and `notesApi.ts` use
-`laravelAuth.ts`, `laravelTodoApi.ts`, and `laravelNotesApi.ts`; otherwise their
-`supabase…` counterparts. Stores call only `auth.ts`, `todoApi.ts`, and `notesApi.ts`.
-`http.ts` sends requests to the API with the session cookie and turns its errors into
-messages.
+The API handles accounts (ADR-009), categories, tasks, notes, and tabs. It knows the
+account from the session, so the services send no owner with their requests. Stores call
+only `auth.ts`, `todoApi.ts`, and `notesApi.ts`. `http.ts` sends requests to the API at
+`VITE_API_URL` with the session cookie and turns its errors into messages.
 
 The API's answers and request bodies are typed by `src/types/api.ts`, generated from
 the API's OpenAPI description (ADR-010).

@@ -151,8 +151,8 @@ them with tests.
 ## Reproducing the screenshots
 
 The review used a throwaway Playwright spec outside the repository that imports `test`
-and `login` from `e2e/fixtures/cloud.ts`, so the API is mocked and no real account is
-needed. It started Vite with the same environment as `playwright.config.ts`, signed in,
+and `login` from `e2e/fixtures/api.ts`, which registers an account in the API running in
+Docker. It started Vite with the same environment as `playwright.config.ts`, signed in,
 created a few categories, tasks, tabs and notes through the UI, and saved full-page
 screenshots. Playwright's own browsers were not installed on this machine, so the spec
 ran with `channel: 'chrome'` (the installed Google Chrome); `npx playwright install`

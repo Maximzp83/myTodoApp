@@ -182,3 +182,27 @@ or ends app passwords; changing the `MAIL_*` settings of the deploy moves it to 
 SMTP service, such as Resend once the app has a paid domain. Mail is sent while the
 request waits, about a second, because Cloud Run runs no queue worker. Locally, Mailpit
 receives the mail.
+
+---
+
+## ADR-012 — Supabase is removed; end-to-end tests run against the real API
+
+The app talks only to the Laravel API. Supabase's client, its services, the SQL in
+`supabase/`, and its environment variables are gone, and so is the import of tasks saved
+in the browser by the version without accounts, which the API never offered.
+
+End-to-end tests run against the API, PostgreSQL, and Mailpit in Docker, locally and in
+CI. What the API does not produce by itself, failed and slow saves and tasks with older
+creation dates, comes from Playwright changing its answers: the `faults` fixture in
+`e2e/fixtures/api.ts` and a route in the sorting test. There is no mock of the whole API.
+
+Reason:
+Production has run on the Laravel API since 2026-12-09, and its logs showed no errors
+for users. A second backend in the code, and a mock that imitated it, tested something
+production no longer used.
+
+Consequence:
+A repository variable no longer switches the app back to Supabase, and the Supabase
+project can be deleted. Every end-to-end run needs the Docker stack.
+`php artisan supabase:import` stays in `backend/` as the record of how the data moved; it
+needs a Supabase database to run.

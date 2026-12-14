@@ -15,7 +15,7 @@ load.
 Every push to `main` that changes the app runs `.github/workflows/deploy.yml`. Its
 `hosting` job verifies and builds the app, deploys it with the Firebase CLI as
 `github-deploy`, and checks the page and `/api/health` on the project's `web.app`
-address. `.github/workflows/pages.yml` republishes the old address (section 6) when
+address. `.github/workflows/pages.yml` republishes the old address (section 5) when
 its page changes.
 
 ## 1. Domain
@@ -64,13 +64,7 @@ The job reuses the GitHub variables of the API deploy; nothing new is needed.
    which point to its parking server, then add the records from Firebase.
 4. Firebase issues the certificate within 24 hours, usually within a few.
 
-## 5. Supabase Auth
-
-Until the Laravel API replaces Supabase, sign-up confirmation links must be allowed to
-return to the new address. In **Authentication → URL Configuration**, set Site URL to
-`https://notivo.pp.ua/` and add it to the redirect URLs.
-
-## 6. The old GitHub Pages address
+## 5. The old GitHub Pages address
 
 The app used to live at `https://maximzp83.github.io/myTodoApp/`. GitHub Pages now
 serves only `pages-redirect/index.html`, also as `404.html`, which forwards every
