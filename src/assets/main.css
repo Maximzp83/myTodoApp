@@ -1646,6 +1646,11 @@ button:disabled {
   background: var(--color-surface-raised);
 }
 
+/* A note gets more room to write than the note of a task. */
+.note-dialog--wide {
+  width: min(70rem, 100% - 2 * var(--space-4));
+}
+
 /* Sheets open from the bottom of a phone screen: quick add and the task filters. */
 .sheet {
   width: 100%;

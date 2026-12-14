@@ -87,7 +87,7 @@ function remove() {
 <template>
   <dialog
     ref="dialog"
-    class="note-dialog"
+    class="note-dialog note-dialog--wide"
     :aria-labelledby="`${id}-heading`"
     @keydown.esc="closeOnEscape"
     @cancel.prevent="requestClose"
